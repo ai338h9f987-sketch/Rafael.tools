@@ -4,14 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found · PhoneCompare</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #07080a; color: #fff;
+           font: 16px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; text-align: center; }
+    h1 { font-size: 40px; font-weight: 600; letter-spacing: -.03em; margin: 0 0 8px; }
+    p { color: #9c9c9d; margin: 0 0 28px; }
+    a { display: inline-block; padding: 12px 18px; border-radius: 8px; background: #e6e6e6; color: #2f3031;
+        font-weight: 500; text-decoration: none; box-shadow: 0 0 0 2px #000, 0 0 14px rgba(255,255,255,.19), inset 0 1px 0 #fff; }
+  </style>
 </head>
 <body>
-  <main class="wrap" style="padding:80px 20px;text-align:center">
+  <main>
     <h1>Page not found</h1>
-    <p style="color:var(--muted)">This page doesn't exist.</p>
-    <p><a class="btn" href="/">Go to PhoneCompare</a></p>
+    <p>This page doesn't exist.</p>
+    <a id="home" href="/">Go to PhoneCompare</a>
   </main>
+  <script>
+    // Works both at a domain root and under a GitHub Pages project path (/Repo/).
+    { const seg = location.pathname.split("/")[1];
+      if (location.hostname.endsWith("github.io") && seg) document.getElementById("home").href = "/" + seg + "/"; }
+  </script>
 </body>
 </html>
