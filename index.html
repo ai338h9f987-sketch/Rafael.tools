@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smartphone Compare</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="logo" href="#">Phone<span>Compare</span></a>
+      <nav>
+        <a href="#catalog">Browse</a>
+        <a href="#compare" id="nav-compare">Compare <b id="nav-count">0</b></a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <h1>Compare smartphones side by side</h1>
+      <p>Pick up to 4 phones, the way you'd compare cars. See every spec in one table, with the best value in each row highlighted.</p>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section id="catalog">
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search model or chip…" aria-label="Search phones">
+        <select id="brand" aria-label="Brand"><option value="">All brands</option></select>
+        <select id="form" aria-label="Type">
+          <option value="">All types</option>
+          <option>Bar</option><option>Foldable</option><option>Flip</option>
+        </select>
+        <label class="price">Max price <output id="price-out"></output>
+          <input id="price" type="range" min="400" max="2000" step="50">
+        </label>
+        <select id="sort" aria-label="Sort">
+          <option value="newest">Newest first</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+          <option value="battery">Biggest battery</option>
+          <option value="screen">Biggest screen</option>
+          <option value="weight">Lightest</option>
+        </select>
+      </div>
+      <p class="result-count" id="result-count"></p>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="compare">
+      <div class="compare-head">
+        <h2>Comparison</h2>
+        <div class="toggles">
+          <label><input type="checkbox" id="only-diff"> Hide identical specs</label>
+          <label><input type="checkbox" id="highlight" checked> Highlight best</label>
+          <button class="btn ghost" id="share">Copy link</button>
+          <button class="btn ghost" id="clear">Clear</button>
+        </div>
+      </div>
+      <div id="compare-body"></div>
+    </section>
+
+    <p class="disclaimer">Specs are from launch announcements and may differ by region or variant. Check the maker's site before you buy. Prices are US launch prices for the base storage model.</p>
+  </main>
+
+  <div class="tray" id="tray" hidden>
+    <div class="wrap tray-inner">
+      <div class="tray-items" id="tray-items"></div>
+      <a class="btn" href="#compare">Compare now</a>
+    </div>
+  </div>
+
+  <script src="data/phones.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
