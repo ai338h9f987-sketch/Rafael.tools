@@ -12,8 +12,11 @@
 | Сравнение телефонов | `phones/` | 17 смартфонов 2025 года |
 | Коды цвета | `color/` | HEX, RGB, HSL, HSV, CMYK, оттенки, гармонии, контраст |
 | Смешивание цветов | `mix/` | До 6 цветов в процентах, итоговый код |
-| Азбука Морзе | `morse/` | Перевод в обе стороны, звук и свет |
+| Азбука Морзе | `morse/` | Генератор и переводчик: звук и свет, скачивание WAV и PNG, ссылка |
+| Генератор QR-кода | `qr/` | Ссылка, текст, Wi-Fi, контакт, телефон, SMS, email; цвета, форма точек, PNG и SVG |
 | Генератор подписи | `signature/` | 16 рукописных шрифтов, PNG |
+
+QR-коды кодирует библиотека [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase, лицензия MIT), копия лежит в `public/assets/vendor/qrcode.js`.
 
 Общие файлы: `public/assets/site.css` (дизайн), `site.js` (меню, список инструментов), `compare.js` (движок сравнения), `color.js` (работа с цветом).
 Проверка данных и ссылок: `node scripts/check.mjs`. Локальный запуск: `npm start` → http://localhost:3000.
@@ -25,7 +28,8 @@ public/              ← the website (deploy this folder)
   index.html         ← hub page with all tools
   assets/            ← shared site.css, site.js, compare.js, color.js
   phones/, cars/     ← comparisons (data.js = catalog)
-  car-brands/, tires/, plates/, car-sales/, color/, mix/, morse/, signature/
+  car-brands/, tires/, plates/, car-sales/, color/, mix/, morse/, qr/, signature/
+  assets/vendor/     ← qrcode.js (MIT, Kazuhiko Arase)
   404.html, favicon.svg, robots.txt, _headers
 scripts/check.mjs    ← validates the catalog and file references
 deploy/              ← nginx config for the Docker image

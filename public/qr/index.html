@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Генератор QR-кода · Rafael.tools</title>
+  <meta name="description" content="Бесплатный генератор QR-кода: ссылка, текст, Wi-Fi, контакт, телефон, SMS и email. Цвета, стиль точек, скачивание PNG и SVG.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .qr-stage { display: grid; place-items: center; padding: 22px; border-radius: 14px; background: radial-gradient(ellipse 70% 60% at 50% 100%, rgba(255,107,74,.14), transparent 70%), #0a0b0d; border: 1px solid var(--line); }
+    .qr-stage svg { width: min(100%, 320px); height: auto; display: block; border-radius: 10px; box-shadow: 0 24px 60px -24px rgba(255,47,58,.45); }
+    .qr-stage.checker svg { background: repeating-conic-gradient(#2a2b2f 0 25%, #1a1b1e 0 50%) 0 0 / 16px 16px; }
+    .qr-meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+    .fields { display: grid; gap: 12px; }
+    .fields label { display: grid; gap: 6px; }
+    .fields .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .colors { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+    .colors label { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+    .colors input[type=color] { width: 44px; height: 36px; border: 1px solid var(--line-2); border-radius: 8px; background: none; padding: 2px; cursor: pointer; }
+    .warn { color: #ffb347; }
+    .err { color: #ff8a80; }
+    .payload { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: pre-wrap; word-break: break-all; background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 12px; max-height: 120px; overflow: auto; }
+    @media (max-width: 600px) { .fields .two { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Текст</span></span>
+      <h1 class="page-title">Генератор <span class="warm-word">QR-кода</span></h1>
+      <p class="page-sub">Ссылка, текст, Wi-Fi, контакт, телефон, SMS или email. Настройте цвета и форму точек, затем скачайте PNG или SVG. Всё создаётся прямо в браузере.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="row two">
+      <div class="panel">
+        <div class="seg" id="type" role="group" aria-label="Что закодировать" style="flex-wrap:wrap">
+          <button type="button" data-t="url" aria-pressed="true">Ссылка</button>
+          <button type="button" data-t="text" aria-pressed="false">Текст</button>
+          <button type="button" data-t="wifi" aria-pressed="false">Wi-Fi</button>
+          <button type="button" data-t="vcard" aria-pressed="false">Контакт</button>
+          <button type="button" data-t="tel" aria-pressed="false">Телефон</button>
+          <button type="button" data-t="sms" aria-pressed="false">SMS</button>
+          <button type="button" data-t="email" aria-pressed="false">Email</button>
+        </div>
+        <div class="fields" id="fields" style="margin-top:18px"></div>
+
+        <h2 style="margin-top:26px">Внешний вид</h2>
+        <div class="colors">
+          <label><input type="color" id="fg" value="#111214"> Точки</label>
+          <label><input type="color" id="bg" value="#ffffff"> Фон</label>
+          <label class="switch"><input type="checkbox" id="transparent"><span></span>Прозрачный фон</label>
+          <button class="ghost-pill sm" type="button" id="swap">Поменять местами</button>
+        </div>
+        <p class="note" id="color-note"></p>
+        <div class="field-label" style="margin-top:14px">Форма точек</div>
+        <div class="seg" id="style" role="group" aria-label="Форма точек">
+          <button type="button" data-s="square" aria-pressed="true">Квадраты</button>
+          <button type="button" data-s="rounded" aria-pressed="false">Скруглённые</button>
+          <button type="button" data-s="dots" aria-pressed="false">Точки</button>
+        </div>
+        <div class="row two" style="margin-top:16px">
+          <label><span class="field-label">Защита от повреждений</span>
+            <select class="sel" id="ecc">
+              <option value="L">Низкая (L, 7%)</option>
+              <option value="M" selected>Средняя (M, 15%)</option>
+              <option value="Q">Высокая (Q, 25%)</option>
+              <option value="H">Максимальная (H, 30%)</option>
+            </select></label>
+          <label><span class="field-label">Поля: <b id="margin-v">4</b> модуля</span><input type="range" id="margin" min="0" max="8" value="4"></label>
+        </div>
+        <label style="display:block;margin-top:12px"><span class="field-label">Размер PNG: <b id="size-v">1024</b> px</span><input type="range" id="size" min="256" max="2048" step="128" value="1024"></label>
+      </div>
+
+      <div class="panel">
+        <h2>Ваш QR-код</h2>
+        <div class="qr-stage" id="stage"><div id="qr"></div></div>
+        <div class="qr-meta" id="meta"></div>
+        <p class="note err" id="error" hidden></p>
+        <div class="btn-row" style="justify-content:center">
+          <button class="keycap" type="button" id="dl-png">Скачать PNG</button>
+          <button class="ghost-pill" type="button" id="dl-svg">Скачать SVG</button>
+          <button class="ghost-pill" type="button" id="copy-img">Копировать картинку</button>
+        </div>
+        <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Что записано в коде</summary><div class="payload" id="payload"></div></details>
+        <p class="note">Перед печатью проверьте код камерой телефона. Тёмные точки на светлом фоне читаются надёжнее всего.</p>
+      </div>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="../assets/vendor/qrcode.js"></script>
+  <script src="../assets/color.js"></script>
+  <script>
+  {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+    const $ = s => document.querySelector(s);
+    const esc = Site.esc;
+
+    const FORMS = {
+      url: [{ k: "url", label: "Адрес сайта", ph: "https://example.com", v: "https://ai338h9f987-sketch.github.io/Rafael.tools/" }],
+      text: [{ k: "text", label: "Текст", area: true, ph: "Любой текст, можно по-русски", v: "Привет! Это QR-код с Rafael.tools" }],
+      wifi: [
+        { k: "ssid", label: "Название сети (SSID)", ph: "MyHomeWiFi", v: "" },
+        { k: "pass", label: "Пароль", ph: "Пароль сети", v: "" },
+        { k: "sec", label: "Защита", select: [["WPA", "WPA/WPA2/WPA3"], ["WEP", "WEP"], ["nopass", "Без пароля"]] },
+        { k: "hidden", label: "Скрытая сеть", check: true }
+      ],
+      vcard: [
+        { row: [{ k: "first", label: "Имя", ph: "Иван" }, { k: "last", label: "Фамилия", ph: "Петров" }] },
+        { row: [{ k: "phone", label: "Телефон", ph: "+7 900 000-00-00" }, { k: "email", label: "Email", ph: "ivan@example.com" }] },
+        { row: [{ k: "org", label: "Компания", ph: "" }, { k: "title", label: "Должность", ph: "" }] },
+        { k: "site", label: "Сайт", ph: "https://" }
+      ],
+      tel: [{ k: "phone", label: "Номер телефона", ph: "+7 900 000-00-00" }],
+      sms: [{ k: "phone", label: "Номер телефона", ph: "+7 900 000-00-00" }, { k: "msg", label: "Текст сообщения", area: true, ph: "" }],
+      email: [{ k: "to", label: "Кому", ph: "name@example.com" }, { k: "subj", label: "Тема", ph: "" }, { k: "body", label: "Текст письма", area: true, ph: "" }]
+    };
+    let type = "url", style = "square";
+    const values = {};
+
+    const fieldHtml = f => {
+      const id = `f-${f.k}`, v = esc(values[`${type}.${f.k}`] ?? f.v ?? "");
+      if (f.check) return `<label class="switch"><input type="checkbox" id="${id}" data-k="${f.k}" ${values[`${type}.${f.k}`] ? "checked" : ""}><span></span>${f.label}</label>`;
+      const lab = `<span class="field-label">${f.label}</span>`;
+      if (f.select) return `<label>${lab}<select class="sel" id="${id}" data-k="${f.k}">${f.select.map(([val, t]) => `<option value="${val}" ${values[`${type}.${f.k}`] === val ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+      if (f.area) return `<label>${lab}<textarea class="ta" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph)}" style="min-height:90px">${v}</textarea></label>`;
+      return `<label>${lab}<input class="inp" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph)}" value="${v}" autocomplete="off"></label>`;
+    };
+    function renderFields() {
+      $("#fields").innerHTML = FORMS[type].map(f => f.row ? `<div class="two">${f.row.map(fieldHtml).join("")}</div>` : fieldHtml(f)).join("");
+    }
+    const val = k => { const el = document.querySelector(`#fields [data-k="${k}"]`); return !el ? "" : el.type === "checkbox" ? el.checked : el.value.trim(); };
+
+    // Escaping for the WIFI: and vCard formats.
+    const wifiEsc = s => s.replace(/([\\;,:"])/g, "\\$1");
+    const vcEsc = s => s.replace(/([\\;,])/g, "\\$1").replace(/\n/g, "\\n");
+    function payload() {
+      switch (type) {
+        case "url": { const u = val("url"); return u && !/^[a-z][a-z0-9+.-]*:/i.test(u) ? "https://" + u : u; }
+        case "text": return val("text");
+        case "wifi": {
+          const sec = val("sec"), ssid = val("ssid");
+          if (!ssid) return "";
+          return `WIFI:T:${sec};S:${wifiEsc(ssid)};${sec !== "nopass" ? `P:${wifiEsc(val("pass"))};` : ""}${val("hidden") ? "H:true;" : ""};`;
+        }
+        case "vcard": {
+          const f = val("first"), l = val("last");
+          if (!f && !l && !val("phone") && !val("email")) return "";
+          return ["BEGIN:VCARD", "VERSION:3.0", `N:${vcEsc(l)};${vcEsc(f)};;;`, `FN:${vcEsc([f, l].filter(Boolean).join(" "))}`,
+            val("org") && `ORG:${vcEsc(val("org"))}`, val("title") && `TITLE:${vcEsc(val("title"))}`,
+            val("phone") && `TEL;TYPE=CELL:${val("phone")}`, val("email") && `EMAIL:${val("email")}`,
+            val("site") && `URL:${val("site")}`, "END:VCARD"].filter(Boolean).join("\n");
+        }
+        case "tel": return val("phone") ? `tel:${val("phone").replace(/[^\d+]/g, "")}` : "";
+        case "sms": return val("phone") ? `SMSTO:${val("phone").replace(/[^\d+]/g, "")}:${val("msg")}` : "";
+        case "email": {
+          if (!val("to")) return "";
+          const q = new URLSearchParams();
+          if (val("subj")) q.set("subject", val("subj"));
+          if (val("body")) q.set("body", val("body"));
+          const qs = q.toString().replace(/\+/g, "%20");
+          return `mailto:${val("to")}${qs ? "?" + qs : ""}`;
+        }
+      }
+    }
+
+    // ---- build ----
+    let qr = null, ecc = "M";
+    function build() {
+      const data = payload();
+      $("#payload").textContent = data || "—";
+      $("#error").hidden = true;
+      if (!data) { qr = null; $("#qr").innerHTML = `<p class="muted small" style="padding:60px 10px;text-align:center">Заполните поля слева, и здесь появится QR-код</p>`; $("#meta").innerHTML = ""; toggleButtons(false); return; }
+      try {
+        // Round dots are harder for cameras to read, so they get at least medium error correction.
+        ecc = style === "dots" && $("#ecc").value === "L" ? "M" : $("#ecc").value;
+        qr = qrcode(0, ecc);
+        qr.addData(data, "Byte");
+        qr.make();
+      } catch (e) {
+        qr = null;
+        $("#qr").innerHTML = "";
+        $("#meta").innerHTML = "";
+        $("#error").hidden = false;
+        $("#error").textContent = "Слишком много данных для одного QR-кода. Сократите текст или выберите защиту пониже.";
+        toggleButtons(false);
+        return;
+      }
+      $("#qr").innerHTML = svg();
+      const n = qr.getModuleCount(), bytes = new TextEncoder().encode(data).length;
+      $("#meta").innerHTML = [`Версия ${(n - 17) / 4}`, `${n}×${n} модулей`, `${bytes} байт`, ecc !== $("#ecc").value ? "Для точек защита повышена до M" : ""].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join("");
+      toggleButtons(true);
+    }
+    const toggleButtons = on => ["#dl-png", "#dl-svg", "#copy-img"].forEach(s => ($(s).disabled = !on));
+
+    function colors() {
+      return { fg: $("#fg").value, bg: $("#transparent").checked ? null : $("#bg").value };
+    }
+    // Finder patterns (the three big corner squares) are drawn as whole shapes so styles stay scannable.
+    function isFinder(r, c, n) {
+      const inBox = (r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+      return inBox(0, 0) || inBox(0, n - 7) || inBox(n - 7, 0);
+    }
+    function svg(scale = 10) {
+      const n = qr.getModuleCount(), m = +$("#margin").value, size = (n + m * 2) * scale, { fg, bg } = colors();
+      let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" shape-rendering="${style === "square" ? "crispEdges" : "geometricPrecision"}">`;
+      if (bg) out += `<rect width="100%" height="100%" fill="${bg}"/>`;
+      let path = "";
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+        const x = (c + m) * scale, y = (r + m) * scale;
+        if (style === "square") path += `M${x} ${y}h${scale}v${scale}h-${scale}z`;
+        else if (style === "dots") { const rr = scale * .5, cx = x + scale / 2, cy = y + scale / 2; path += `M${cx - rr} ${cy}a${rr} ${rr} 0 1 0 ${rr * 2} 0a${rr} ${rr} 0 1 0 -${rr * 2} 0z`; }
+        else { const k = scale * .3, s = scale; path += `M${x + k} ${y}h${s - 2 * k}q${k} 0 ${k} ${k}v${s - 2 * k}q0 ${k} -${k} ${k}h-${s - 2 * k}q-${k} 0 -${k} -${k}v-${s - 2 * k}q0 -${k} ${k} -${k}z`; }
+      }
+      out += `<path d="${path}" fill="${fg}"/>`;
+      const rad = style === "square" ? 0 : scale * 1.6;
+      for (const [r0, c0] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+        const x = (c0 + m) * scale, y = (r0 + m) * scale;
+        out += `<path fill="${fg}" fill-rule="evenodd" d="${rrect(x, y, 7 * scale, rad)}${rrect(x + scale, y + scale, 5 * scale, Math.max(0, rad - scale * .6))}"/>`;
+        out += `<path fill="${fg}" d="${rrect(x + 2 * scale, y + 2 * scale, 3 * scale, rad * .5)}"/>`;
+      }
+      return out + `</svg>`;
+    }
+    const rrect = (x, y, s, r) => r <= 0 ? `M${x} ${y}h${s}v${s}h-${s}z` :
+      `M${x + r} ${y}h${s - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${s - 2 * r}a${r} ${r} 0 0 1 -${r} ${r}h-${s - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}v-${s - 2 * r}a${r} ${r} 0 0 1 ${r} -${r}z`;
+
+    function pngBlob() {
+      const px = +$("#size").value;
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([svg()], { type: "image/svg+xml" }));
+      return new Promise((res, rej) => {
+        img.onload = () => {
+          const cv = document.createElement("canvas"); cv.width = cv.height = px;
+          const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, px, px);
+          URL.revokeObjectURL(url); cv.toBlob(res, "image/png");
+        };
+        img.onerror = rej; img.src = url;
+      });
+    }
+    const fileBase = () => `qr-${type}`;
+    function download(blob, name) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    // Warn when the colours make the code hard to scan.
+    function colorCheck() {
+      const { fg, bg } = colors();
+      const L = h => { const c = Color.parse(h); return c ? Color.luminance(c) : 0; };
+      const note = $("#color-note");
+      $("#stage").classList.toggle("checker", !bg);
+      if (!bg) { note.className = "note"; note.textContent = "Без фона код подойдёт для наложения на светлую картинку. На тёмном фоне его не прочитать."; return; }
+      const lf = L(fg), lb = L(bg), ratio = (Math.max(lf, lb) + .05) / (Math.min(lf, lb) + .05);
+      if (lf > lb) { note.className = "note warn"; note.textContent = "Светлые точки на тёмном фоне: многие камеры такой код не читают. Лучше поменять цвета местами."; }
+      else if (ratio < 4) { note.className = "note warn"; note.textContent = `Контраст низкий (${ratio.toFixed(1)}:1). Сделайте точки темнее или фон светлее.`; }
+      else { note.className = "note"; note.textContent = ""; }
+    }
+
+    // ---- events ----
+    $("#type").addEventListener("click", e => {
+      const b = e.target.closest("[data-t]"); if (!b) return;
+      type = b.dataset.t;
+      document.querySelectorAll("#type [data-t]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      renderFields(); build();
+    });
+    $("#style").addEventListener("click", e => {
+      const b = e.target.closest("[data-s]"); if (!b) return;
+      style = b.dataset.s;
+      document.querySelectorAll("#style [data-s]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      build();
+    });
+    const onField = e => { const k = e.target.dataset.k; if (!k) return; values[`${type}.${k}`] = e.target.type === "checkbox" ? e.target.checked : e.target.value; build(); };
+    $("#fields").addEventListener("input", onField);
+    $("#fields").addEventListener("change", onField);
+    ["#fg", "#bg", "#transparent"].forEach(s => $(s).addEventListener("input", () => { colorCheck(); build(); }));
+    $("#swap").addEventListener("click", () => { const a = $("#fg").value; $("#fg").value = $("#bg").value; $("#bg").value = a; colorCheck(); build(); });
+    $("#ecc").addEventListener("change", build);
+    $("#margin").addEventListener("input", e => { $("#margin-v").textContent = e.target.value; build(); });
+    $("#size").addEventListener("input", e => { $("#size-v").textContent = e.target.value; });
+    $("#dl-svg").addEventListener("click", () => qr && download(new Blob([svg()], { type: "image/svg+xml" }), `${fileBase()}.svg`));
+    $("#dl-png").addEventListener("click", async () => { if (qr) download(await pngBlob(), `${fileBase()}.png`); });
+    $("#copy-img").addEventListener("click", async () => {
+      if (!qr) return;
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob() })]); Site.toast("Картинка скопирована"); }
+      catch { Site.toast("Браузер не разрешил копирование. Скачайте PNG."); }
+    });
+
+    renderFields(); colorCheck(); build();
+  }
+  </script>
+</body>
+</html>

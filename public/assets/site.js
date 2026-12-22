@@ -18,6 +18,7 @@
     mix: '<circle cx="9" cy="9.5" r="5.5"/><circle cx="15" cy="9.5" r="5.5"/><circle cx="12" cy="14.5" r="5.5"/>',
     morse: '<circle cx="5" cy="12" r="1.6"/><path d="M9.5 12h5"/><circle cx="19" cy="12" r="1.6"/>',
     pen: '<path d="M4 20c3-1 5-4 7-7l5-5a2.1 2.1 0 0 1 3 3l-5 5c-3 2-6 4-7 7z"/><path d="M14 7l3 3"/>',
+    qr: '<rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h6v-3"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
@@ -40,7 +41,8 @@
     { id: "phones", cat: "tech", icon: "phone", title: "Сравнение телефонов", desc: "17 смартфонов 2025 года: экран, камеры, батарея, цена. Как сравнение машин, только для телефонов.", keys: "телефон смартфон iphone android phone" },
     { id: "color", cat: "color", icon: "drop", title: "Коды цвета", desc: "HEX, RGB, HSL, HSV, CMYK одного цвета, оттенки от светлого к тёмному, гармонии и контраст для текста.", keys: "цвет код hex rgb hsl cmyk оттенок color" },
     { id: "mix", cat: "color", icon: "mix", title: "Смешивание цветов", desc: "Смешайте до 6 цветов в процентах и получите итоговый цвет с кодом HEX, RGB, HSL и CMYK.", keys: "смешать палитра процент mix" },
-    { id: "morse", cat: "text", icon: "morse", title: "Азбука Морзе", desc: "Перевод текста в Морзе и обратно, русский и латинский алфавит, воспроизведение звуком и светом.", keys: "морзе азбука код сигнал morse" },
+    { id: "morse", cat: "text", icon: "morse", title: "Азбука Морзе", desc: "Генератор и переводчик Морзе: русский и латинский алфавит, звук и свет, скачивание аудио WAV и картинки.", keys: "морзе азбука код сигнал morse" },
+    { id: "qr", cat: "text", icon: "qr", title: "Генератор QR-кода", desc: "Ссылка, текст, Wi-Fi, контакт, телефон, SMS или email в QR-коде. Цвета, форма точек, PNG и SVG.", keys: "qr код кьюар qr-code wifi вайфай визитка ссылка генератор" },
     { id: "signature", cat: "text", icon: "pen", title: "Генератор подписи", desc: "Ваша подпись в 16 рукописных шрифтах, с кириллицей. Цвет, наклон, росчерк и скачивание PNG.", keys: "подпись шрифт автограф signature font" }
   ];
 

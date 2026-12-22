@@ -21,6 +21,8 @@
     .ref button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--white); cursor: pointer; font: 600 16px var(--sans); }
     .ref button span { font-family: var(--mono); font-size: 15px; color: var(--amber); font-weight: 500; letter-spacing: .08em; }
     .ref button:hover { border-color: rgba(255,107,74,.45); }
+    .gen-prev { margin-top: 14px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: #0a0b0d; }
+    .gen-prev canvas { display: block; width: 100%; height: auto; }
     .ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 22px; align-items: end; }
   </style>
 </head>
@@ -31,7 +33,7 @@
     <div class="page-hero-inner">
       <span class="eyebrow"><span class="eyebrow-dot"></span><span>Текст</span></span>
       <h1 class="page-title">Азбука <span class="warm-word">Морзе</span></h1>
-      <p class="page-sub">Пишите текст, чтобы получить точки и тире, или вставьте код Морзе, чтобы прочитать его. Сигнал можно проиграть звуком и светом.</p>
+      <p class="page-sub">Генератор и переводчик: пишите текст, чтобы получить точки и тире, или вставьте код Морзе, чтобы прочитать его. Сигнал можно проиграть, скачать аудиофайлом WAV или картинкой.</p>
     </div>
   </section>
 
@@ -85,6 +87,22 @@
     </div>
 
     <div class="panel">
+      <h2>Скачать сигнал</h2>
+      <p class="muted small" style="margin-top:-6px">Аудиофайл звучит так же, как кнопка «Проиграть»: со скоростью, тоном и громкостью, выбранными выше.</p>
+      <div class="btn-row">
+        <button class="keycap" type="button" id="dl-wav">Скачать звук (WAV)</button>
+        <button class="ghost-pill" type="button" id="dl-png">Скачать картинку (PNG)</button>
+        <button class="ghost-pill" type="button" id="share">Копировать ссылку</button>
+      </div>
+      <div class="inline small muted" style="margin-top:12px;gap:16px">
+        <label class="switch"><input type="checkbox" id="img-letters" checked><span></span>Подписать буквы</label>
+        <label class="switch"><input type="checkbox" id="img-light"><span></span>Светлый фон</label>
+        <span id="dur"></span>
+      </div>
+      <div class="gen-prev"><canvas id="img" aria-label="Код Морзе картинкой"></canvas></div>
+    </div>
+
+    <div class="panel">
       <div class="inline" style="justify-content:space-between;margin-bottom:14px">
         <h2 style="margin:0">Таблица кодов</h2>
         <div class="seg" role="group" aria-label="Таблица">
@@ -128,7 +146,18 @@
       return { out, bad };
     }
 
-    let lastMorse = "";
+    // Start time, length and index of every tone, in seconds (standard PARIS timing).
+    function timeline(morse, unit) {
+      let t = 0;
+      const events = [];
+      [...morse].forEach((c, i) => {
+        if (c === "." || c === "-") { const d = (c === "." ? 1 : 3) * unit; events.push([t, d, i]); t += d + unit; }
+        else if (c === " " || c === "/") t += 2 * unit;
+      });
+      return { events, total: t };
+    }
+
+    let lastMorse = "", lastText = "";
     function run() {
       const t = $("#src").value;
       const dec = mode === "dec" || (mode === "auto" && isMorse(t));
@@ -138,6 +167,76 @@
       $("#dec-alpha-row").style.opacity = dec ? 1 : .45;
       $("#unknown").textContent = r.bad.size ? `Не распознано: ${[...r.bad].join("  ")}` : "";
       lastMorse = dec ? norm(t).trim() : r.out;
+      lastText = dec ? r.out : t;
+      drawImage();
+      const sec = timeline(lastMorse, 1.2 / +$("#wpm").value).total;
+      $("#dur").textContent = lastMorse ? `Длительность: ${Site.fmtNum(sec, 1)} с` : "";
+    }
+
+    // ---- WAV file: 16-bit mono PCM, same envelope as live playback ----
+    function wavBlob(morse) {
+      const rate = 22050, unit = 1.2 / +$("#wpm").value, hz = +$("#hz").value, vol = +$("#vol").value / 100 * .8;
+      const { events, total } = timeline(morse, unit);
+      const lead = .15, n = Math.ceil((total + lead * 2) * rate);
+      const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      str(36, "data"); v.setUint32(40, n * 2, true);
+      const ramp = .005 * rate;
+      for (const [start, dur] of events) {
+        const a = Math.round((start + lead) * rate), len = Math.round(dur * rate);
+        for (let k = 0; k < len; k++) {
+          const env = Math.min(1, k / ramp, (len - k) / ramp);
+          v.setInt16(44 + (a + k) * 2, Math.round(Math.sin(2 * Math.PI * hz * k / rate) * env * vol * 32767), true);
+        }
+      }
+      return new Blob([buf], { type: "audio/wav" });
+    }
+
+    // ---- picture: dots and dashes in rows, letters underneath ----
+    function drawImage() {
+      const cv = $("#img"), g = cv.getContext("2d");
+      const light = $("#img-light").checked, labels = $("#img-letters").checked;
+      const W = 1200, pad = 40, dot = 14, dash = 46, gap = 10, letterGap = 30, wordGap = 64, lineH = labels ? 96 : 64;
+      const words = lastMorse.split("/").map(w => w.trim().split(/\s+/).filter(Boolean)).filter(w => w.length);
+      const textWords = lastText.toUpperCase().trim().split(/\s+/).map(w => [...w].filter(ch => ENC[ch]));
+      const letterW = code => [...code].reduce((s, c) => s + (c === "." ? dot : dash) + gap, -gap);
+      // lay out
+      const rows = [[]]; let x = pad;
+      words.forEach((w, wi) => {
+        const ww = w.reduce((s, c) => s + letterW(c) + letterGap, -letterGap);
+        if (x > pad && x + ww > W - pad) { rows.push([]); x = pad; }
+        w.forEach((code, li) => { rows.at(-1).push({ x, code, ch: textWords[wi]?.[li] || "" }); x += letterW(code) + letterGap; });
+        x += wordGap - letterGap;
+      });
+      const H = Math.max(140, pad * 2 + rows.length * lineH - (labels ? 20 : 0));
+      const dpr = 2; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = light ? "#f6f4ef" : "#0a0b0d"; g.fillRect(0, 0, W, H);
+      if (!words.length) { g.fillStyle = light ? "#888" : "#6b6c6e"; g.font = "500 20px Inter, sans-serif"; g.textAlign = "center"; g.fillText("Введите текст выше", W / 2, H / 2 + 7); return; }
+      const grad = g.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, "#ffb347"); grad.addColorStop(.5, "#ff6b4a"); grad.addColorStop(1, "#ff2f3a");
+      rows.forEach((row, r) => {
+        const cy = pad + 10 + r * lineH;
+        for (const L of row) {
+          let cx = L.x;
+          g.fillStyle = light ? "#1d1e22" : grad;
+          for (const c of L.code) {
+            const w = c === "." ? dot : dash;
+            g.beginPath(); g.roundRect(cx, cy - dot / 2, w, dot, dot / 2); g.fill();
+            cx += w + gap;
+          }
+          if (labels && L.ch) {
+            g.fillStyle = light ? "#55565c" : "#9c9c9d"; g.font = "600 18px Inter, sans-serif"; g.textAlign = "center";
+            g.fillText(L.ch, L.x + letterW(L.code) / 2, cy + 38);
+          }
+        }
+      });
+    }
+    function save(blob, name) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
 
     // ---- sound + light ----
@@ -159,17 +258,7 @@
         if (ctx.state === "suspended") ctx.resume();
       }
       const t0 = (useSound ? ctx.currentTime : 0) + .08;
-      let t = 0;
-      const events = [];
-      const chars = [...morse];
-      chars.forEach((c, i) => {
-        if (c === "." || c === "-") {
-          const d = (c === "." ? 1 : 3) * unit;
-          events.push([t, d, i]);
-          t += d + unit;
-        } else if (c === " ") t += 2 * unit;
-        else if (c === "/") t += 2 * unit;
-      });
+      const { events, total: t } = timeline(morse, unit);
       const vol = +$("#vol").value / 100 * .35;
       const out = $("#out");
       if (highlightOut) out.dataset.plain = out.textContent;
@@ -214,6 +303,16 @@
       play(lastMorse, showsMorse);
     });
     $("#stop").addEventListener("click", stop);
+    $("#dl-wav").addEventListener("click", () => lastMorse ? save(wavBlob(lastMorse), "morse.wav") : Site.toast("Сначала введите текст"));
+    $("#dl-png").addEventListener("click", () => lastMorse ? $("#img").toBlob(b => save(b, "morse.png"), "image/png") : Site.toast("Сначала введите текст"));
+    $("#share").addEventListener("click", () => {
+      const u = new URL(location.href); u.hash = "t=" + encodeURIComponent($("#src").value);
+      history.replaceState(null, "", u); Site.copy(u.href, "ссылка");
+    });
+    ["#img-letters", "#img-light"].forEach(s => $(s).addEventListener("change", drawImage));
+    $("#wpm").addEventListener("input", run);
+    if (location.hash.startsWith("#t=")) { try { $("#src").value = decodeURIComponent(location.hash.slice(3)); } catch {} }
+    document.fonts?.ready.then(drawImage);
     [["wpm", "wpm-v"], ["hz", "hz-v"], ["vol", "vol-v"]].forEach(([i, o]) => $("#" + i).addEventListener("input", e => { $("#" + o).textContent = e.target.value; }));
 
     renderRef();
