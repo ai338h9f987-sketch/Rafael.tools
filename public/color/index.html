@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Коды цвета · Rafael.tools</title>
+  <meta name="claude:search" content="Конвертер кодов цвета: введите HEX, RGB, HSL или название и получите все коды — HEX, RGB, HSL, HSV, CMYK, десятичный. Показывает шкалу оттенков от светлого к тёмному, цветовые гармонии и контраст текста на белом и чёрном с оценкой WCAG.">
+  <meta name="description" content="HEX, RGB, HSL, HSV и CMYK одного цвета, шкала оттенков, гармонии и проверка контраста.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .hero-swatch { height: 220px; border-radius: 14px; position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 20px 50px -20px var(--sw, transparent); }
+    .hero-swatch b { font-family: var(--mono); font-size: 28px; font-weight: 500; }
+    .hero-swatch span { font-size: 15px; font-weight: 500; }
+    .scale { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); border-radius: 12px; overflow: hidden; }
+    .scale button { border: 0; min-height: 92px; padding: 8px 4px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; cursor: pointer; font: 500 11px var(--mono); }
+    .scale button small { font: 600 11px var(--sans); opacity: .75; }
+    .scale button.base { box-shadow: inset 0 0 0 3px rgba(255,255,255,.85); }
+    .harm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+    .harm-item h4 { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+    .harm-strip { display: flex; border-radius: 10px; overflow: hidden; height: 56px; }
+    .harm-strip button { flex: 1; border: 0; cursor: pointer; font: 500 10.5px var(--mono); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; }
+    .contrast { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+    .ct { border-radius: 12px; padding: 18px; border: 1px solid var(--line); }
+    .ct p { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+    .ct .verdict { font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Цвет</span></span>
+      <h1 class="page-title">Коды <span class="warm-word">цвета</span></h1>
+      <p class="page-sub">Введите цвет в любом виде: #ff6b4a, rgb(255 107 74), hsl(11 100% 65%) или название. Получите все коды, оттенки и проверку контраста.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="row two">
+      <div class="panel">
+        <div class="hero-swatch" id="swatch"><b id="sw-hex"></b><span id="sw-name"></span></div>
+        <div class="inline" style="margin-top:16px;flex-wrap:nowrap">
+          <input type="color" id="picker" aria-label="Выбрать цвет">
+          <input class="inp mono" id="txt" value="#ff6b4a" aria-label="Код цвета" autocomplete="off" spellcheck="false">
+          <button class="ghost-pill flat" type="button" id="rand">Случайный</button>
+        </div>
+        <p class="note" id="err"></p>
+      </div>
+      <div class="panel">
+        <h2>Коды</h2>
+        <div class="codes" id="codes"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Оттенки: от светлого к тёмному</h2>
+      <div class="scale" id="scale"></div>
+      <p class="note">Нажмите на оттенок, чтобы скопировать его HEX, или дважды, чтобы выбрать его основным. Светлые получены смешением с белым, тёмные с чёрным.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Гармонии</h2>
+      <div class="harm" id="harm"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Контраст текста</h2>
+      <div class="contrast" id="contrast"></div>
+      <p class="note">По WCAG 2: для обычного текста нужно не меньше 4,5:1 (AA) или 7:1 (AAA), для крупного текста от 18 pt не меньше 3:1.</p>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="../assets/color.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { parse, hex, toHsl, fromHsl, formats, mix, contrast, nearestName } = Color;
+    const ink = c => Color.luminance(c) > .4 ? "#111214" : "#ffffff";
+    let cur = parse("#ff6b4a");
+
+    function set(c, fromText) {
+      cur = c;
+      const h = hex(c);
+      const sw = $("#swatch");
+      sw.style.background = h; sw.style.color = ink(c); sw.style.setProperty("--sw", h);
+      $("#sw-hex").textContent = h.toUpperCase();
+      $("#sw-name").textContent = "≈ " + nearestName(c);
+      $("#picker").value = h;
+      if (!fromText) $("#txt").value = h;
+      $("#codes").innerHTML = formats(c).map(([k, v]) =>
+        `<div class="code-row"><b>${k}</b><code>${v}</code><button type="button" data-copy="${v}">Копировать</button></div>`).join("");
+
+      // 11-step scale: 5 tints, base, 5 shades
+      const W = { r: 255, g: 255, b: 255 }, K = { r: 0, g: 0, b: 0 };
+      const steps = [.9, .75, .6, .45, .25, 0, .2, .38, .55, .7, .84];
+      const labels = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+      $("#scale").innerHTML = steps.map((t, i) => {
+        const s = i < 5 ? mix([{ c, w: 1 - t }, { c: W, w: t }], "srgb") : i > 5 ? mix([{ c, w: 1 - t }, { c: K, w: t }], "srgb") : c;
+        const hx = hex(s);
+        return `<button type="button" class="${i === 5 ? "base" : ""}" style="background:${hx};color:${ink(s)}" data-copy="${hx}" data-pick="${hx}" title="${hx}"><small>${labels[i]}</small>${hx.slice(1)}</button>`;
+      }).join("");
+
+      const hsl = toHsl(c);
+      const rot = d => hex(fromHsl({ ...hsl, h: (hsl.h + d + 360) % 360 }));
+      const H = [
+        ["Дополнительный", [0, 180]], ["Аналогичные", [-30, 0, 30]], ["Триада", [0, 120, 240]],
+        ["Раздельно-дополнительные", [0, 150, 210]], ["Тетрада", [0, 90, 180, 270]]
+      ];
+      $("#harm").innerHTML = H.map(([n, ds]) => `<div class="harm-item"><h4>${n}</h4><div class="harm-strip">${ds.map(d => {
+        const hx = rot(d), cc = parse(hx);
+        return `<button type="button" style="background:${hx};color:${ink(cc)}" data-copy="${hx}" data-pick="${hx}" title="${hx}">${hx.slice(1)}</button>`;
+      }).join("")}</div></div>`).join("");
+
+      const bgs = [["на белом", parse("#ffffff")], ["на чёрном", parse("#000000")], ["белый текст на цвете", null]];
+      $("#contrast").innerHTML = bgs.map(([n, bg]) => {
+        const fg = bg ? c : parse("#ffffff"), back = bg || c;
+        const r = contrast(fg, back);
+        const v = r >= 7 ? "AAA — отлично" : r >= 4.5 ? "AA — подходит для текста" : r >= 3 ? "Только для крупного текста" : "Слишком низкий контраст";
+        return `<div class="ct" style="background:${hex(back)};color:${hex(fg)}"><p>Пример текста</p>
+          <div class="verdict">${n}: <b>${r.toFixed(2).replace(".", ",")}:1</b> · ${v}</div></div>`;
+      }).join("");
+      history.replaceState(null, "", "#" + h.slice(1));
+    }
+
+    $("#txt").addEventListener("input", e => {
+      const c = parse(e.target.value);
+      $("#err").textContent = c ? "" : "Не похоже на цвет. Примеры: #1f3a93, rgb(31 58 147), hsl(226 65% 35%), coral.";
+      if (c) set(c, true);
+    });
+    $("#picker").addEventListener("input", e => set(parse(e.target.value)));
+    $("#rand").addEventListener("click", () => set(fromHsl({ h: Math.random() * 360, s: 55 + Math.random() * 40, l: 35 + Math.random() * 30 })));
+    document.addEventListener("dblclick", e => { const b = e.target.closest("[data-pick]"); if (b) set(parse(b.dataset.pick)); });
+
+    const fromHash = parse(location.hash.slice(1));
+    set(fromHash || cur);
+  }
+  </script>
+</body>
+</html>

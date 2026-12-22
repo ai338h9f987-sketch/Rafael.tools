@@ -1,24 +1,31 @@
-# Rafael.tools: PhoneCompare
+# Rafael.tools
 
-A static smartphone comparison site that works like a car comparison site:
+Набор бесплатных инструментов в браузере, на русском, в тёмном дизайне с тёплым «сиянием». Статический сайт: без сервера и без сборки.
 
-- **Browse** the catalog. Filter by brand, type (bar, foldable, flip) and max price, then sort.
-- **Compare** up to 4 phones side by side across overview, display, performance, cameras, battery and build.
-- **Highlight best** marks the winning value in each row with a ★.
-- **Hide identical specs** shows only the rows where the phones differ.
-- **Scorecard** counts how many rows each phone wins.
-- **Shareable links**: the selection is stored in the URL (`#compare=id1,id2`).
+| Раздел | Путь | Что делает |
+|---|---|---|
+| Сравнение машин | `cars/` | До 4 машин бок о бок, лучшие значения подсвечены |
+| История автомарок | `car-brands/` | 44 марки: год, страна, основатели, лента времени |
+| Расшифровка шин | `tires/` | Код вроде 225/45 R17 94W: нагрузка, скорость, DOT, сравнение размеров |
+| Номера | `plates/` | Коды регионов России, областей Украины, международные коды стран |
+| Продажи автомобилей | `car-sales/` | Годовые продажи по странам (оценки) и свои месячные данные из CSV |
+| Сравнение телефонов | `phones/` | 17 смартфонов 2025 года |
+| Коды цвета | `color/` | HEX, RGB, HSL, HSV, CMYK, оттенки, гармонии, контраст |
+| Смешивание цветов | `mix/` | До 6 цветов в процентах, итоговый код |
+| Азбука Морзе | `morse/` | Перевод в обе стороны, звук и свет |
+| Генератор подписи | `signature/` | 16 рукописных шрифтов, PNG |
 
-There's no build step and no dependencies. Everything that gets deployed is in `public/`.
+Общие файлы: `public/assets/site.css` (дизайн), `site.js` (меню, список инструментов), `compare.js` (движок сравнения), `color.js` (работа с цветом).
+Проверка данных и ссылок: `node scripts/check.mjs`. Локальный запуск: `npm start` → http://localhost:3000.
 
 ## Project layout
 
 ```
 public/              ← the website (deploy this folder)
-  index.html
-  app.js
-  styles.css
-  data/phones.js     ← phone catalog
+  index.html         ← hub page with all tools
+  assets/            ← shared site.css, site.js, compare.js, color.js
+  phones/, cars/     ← comparisons (data.js = catalog)
+  car-brands/, tires/, plates/, car-sales/, color/, mix/, morse/, signature/
   404.html, favicon.svg, robots.txt, _headers
 scripts/check.mjs    ← validates the catalog and file references
 deploy/              ← nginx config for the Docker image
@@ -67,8 +74,8 @@ It works on Fly.io, Render, Railway, Cloud Run, Kubernetes and similar platforms
 ### Any static host or bucket (S3, GCS, Azure)
 Upload the contents of `public/` and set `index.html` as the index document and `404.html` as the error document.
 
-## Add or edit phones
+## Add or edit phones and cars
 
-Edit `public/data/phones.js`. Each phone is one object, and the field meanings are documented at the top of the file.
+Edit `public/phones/data.js`. Each phone is one object, and the field meanings are documented at the top of the file.
 Use `null` for values the maker doesn't publish. Then run `npm run check`.
 CI runs the same check on every push.

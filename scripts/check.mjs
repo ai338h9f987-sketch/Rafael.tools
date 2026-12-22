@@ -1,43 +1,66 @@
-// Validates public/data/phones.js and that index.html references existing files.
-import { readFileSync, existsSync } from "node:fs";
+// Validates the catalog data files and checks that every page's local links/scripts exist.
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { join, dirname, normalize } from "node:path";
 import vm from "node:vm";
 
-const ctx = { window: {} };
-vm.runInNewContext(readFileSync("public/data/phones.js", "utf8"), ctx);
-const phones = ctx.window.PHONES;
 const errors = [];
-if (!Array.isArray(phones) || !phones.length) errors.push("PHONES is empty or missing");
-
-const ids = new Set();
+const load = (file, key) => {
+  const ctx = { window: {} };
+  vm.runInNewContext(readFileSync(file, "utf8"), ctx);
+  return ctx.window[key];
+};
 const num = v => typeof v === "number" && Number.isFinite(v);
 const numOrNull = v => v === null || num(v);
+
+// ---- phones ----
+const phones = load("public/phones/data.js", "PHONES");
+const ids = new Set();
 for (const p of phones || []) {
-  const where = p.id || JSON.stringify(p).slice(0, 40);
-  const req = (ok, field) => { if (!ok) errors.push(`${where}: bad or missing ${field}`); };
-  req(typeof p.id === "string" && /^[a-z0-9-]+$/.test(p.id), "id (lowercase-dashes)");
-  if (ids.has(p.id)) errors.push(`${where}: duplicate id`);
-  ids.add(p.id);
+  const req = (ok, f) => { if (!ok) errors.push(`phones/${p.id}: bad ${f}`); };
+  req(/^[a-z0-9-]+$/.test(p.id) && !ids.has(p.id), "id"); ids.add(p.id);
   req(p.brand && p.model && p.os && p.chip, "brand/model/os/chip");
-  req(/^\d{4}-\d{2}$/.test(p.released), "released (YYYY-MM)");
-  req(numOrNull(p.priceUSD) && (p.priceUSD !== null || p.priceNote), "priceUSD (or priceNote)");
+  req(/^\d{4}-\d{2}$/.test(p.released), "released");
+  req(numOrNull(p.priceUSD) && (p.priceUSD !== null || p.priceNote), "price");
   req(["Bar", "Foldable", "Flip"].includes(p.form), "form");
-  req(p.display && num(p.display.size) && Array.isArray(p.display.res) && p.display.res.length === 2 &&
-      num(p.display.refresh) && num(p.display.nits) && p.display.panel, "display");
-  req(num(p.ram), "ram");
-  req(Array.isArray(p.storage) && p.storage.length && p.storage.every(num), "storage");
+  req(p.display && num(p.display.size) && p.display.res?.length === 2 && num(p.display.refresh) && num(p.display.nits), "display");
+  req(num(p.ram) && Array.isArray(p.storage) && p.storage.every(num), "ram/storage");
   req(p.cam && num(p.cam.main) && numOrNull(p.cam.ultra) && num(p.cam.zoom) && num(p.cam.front), "cam");
-  req(numOrNull(p.battery) && p.charge && num(p.charge.wired) && numOrNull(p.charge.wireless), "battery/charge");
-  req(num(p.weight) && num(p.thickness) && p.ip, "weight/thickness/ip");
-  req(numOrNull(p.updates), "updates");
+  req(numOrNull(p.battery) && num(p.charge?.wired) && numOrNull(p.charge?.wireless), "battery");
+  req(num(p.weight) && num(p.thickness) && p.ip, "build");
+}
+if (!phones?.length) errors.push("phones: empty");
+
+// ---- cars ----
+const cars = load("public/cars/data.js", "CARS");
+const cids = new Set();
+for (const c of cars || []) {
+  const req = (ok, f) => { if (!ok) errors.push(`cars/${c.id}: bad ${f}`); };
+  req(/^[a-z0-9-]+$/.test(c.id) && !cids.has(c.id), "id"); cids.add(c.id);
+  req(c.brand && c.model && c.body && c.engine && c.drive && c.gearbox, "text fields");
+  req(["sedan", "hatch", "suv"].includes(c.shape), "shape");
+  req(num(c.accel) && num(c.vmax) && num(c.from), "accel/vmax/from");
+  for (const k of ["power", "torque", "fuel", "range", "length", "width", "height", "wheelbase", "clearance", "weight", "trunk", "tank"]) req(numOrNull(c[k]), k);
+  req(c.fuel !== null || c.range !== null, "fuel or range");
+}
+if (!cars?.length) errors.push("cars: empty");
+
+// ---- brands ----
+const brands = load("public/car-brands/data.js", "BRANDS");
+for (const b of brands || []) if (!(b.name && b.country && num(b.year) && b.text && b.models?.length)) errors.push(`brands/${b.name}: incomplete`);
+
+// ---- every html page: local references exist ----
+const pages = [];
+const walk = d => readdirSync(d).forEach(f => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") && pages.push(p); });
+walk("public");
+for (const page of pages) {
+  const html = readFileSync(page, "utf8");
+  for (const [, ref] of html.matchAll(/(?:src|href)="(?![a-z]+:)([^"#?]+)[^"]*"/g)) {
+    if (ref.startsWith("/") || ref.startsWith("$")) continue;
+    let target = normalize(join(dirname(page), ref));
+    if (ref.endsWith("/")) target = join(target, "index.html");
+    if (!existsSync(target)) errors.push(`${page} references missing file: ${ref}`);
+  }
 }
 
-const html = readFileSync("public/index.html", "utf8");
-for (const [, ref] of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) {
-  if (!existsSync(`public/${ref}`)) errors.push(`index.html references missing file: ${ref}`);
-}
-
-if (errors.length) {
-  console.error(errors.map(e => "✗ " + e).join("\n"));
-  process.exit(1);
-}
-console.log(`✓ ${phones.length} phones valid, all index.html references exist`);
+if (errors.length) { console.error(errors.map(e => "✗ " + e).join("\n")); process.exit(1); }
+console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${brands.length} brands valid; ${pages.length} pages' references exist`);

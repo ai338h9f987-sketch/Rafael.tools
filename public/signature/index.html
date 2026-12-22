@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Генератор подписи · Rafael.tools</title>
+  <meta name="claude:search" content="Генератор подписи: введите имя и посмотрите его в 16 рукописных шрифтах, включая шрифты с кириллицей. Можно выбрать цвет чернил, размер, наклон, интервал, добавить росчерк и скачать подпись в PNG с прозрачным или белым фоном.">
+  <meta name="description" content="Красивая подпись в 16 рукописных шрифтах, с кириллицей. Цвет, наклон, росчерк, скачивание PNG.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Amatic+SC:wght@700&family=Bad+Script&family=Caveat:wght@500&family=Comforter&family=Great+Vibes&family=Herr+Von+Muellerhoff&family=Homemade+Apple&family=Lobster&family=Marck+Script&family=Monsieur+La+Doulaise&family=Mr+Dafoe&family=Neucha&family=Pacifico&family=Sacramento&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .paper { --ink: #111; position: relative; border-radius: 12px; background: #f7f5f0; color: var(--ink); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+    .paper.bg-dark { background: #121316; }
+    .paper.bg-check { background: conic-gradient(#ececec 25%, #fff 0 50%, #ececec 0 75%, #fff 0) 0 0 / 18px 18px; }
+    .stage { min-height: 260px; display: grid; place-items: center; padding: 28px; }
+    .stage canvas { max-width: 100%; height: auto; }
+    .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+    .font-card { display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; cursor: pointer; overflow: hidden; transition: border-color .15s, transform .15s; }
+    .font-card:hover { transform: translateY(-2px); border-color: var(--line-2); }
+    .font-card[aria-pressed=true] { border-color: rgba(255,107,74,.6); box-shadow: 0 0 0 1px rgba(255,107,74,.4), 0 16px 34px -18px rgba(255,47,58,.6); }
+    .font-card .paper { border-radius: 0; height: 104px; display: grid; place-items: center; padding: 0 14px; font-size: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .font-card .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; }
+    .font-card.dim { opacity: .45; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+    .swatch[aria-pressed=true] { border-color: var(--amber); }
+    .ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Текст</span></span>
+      <h1 class="page-title">Генератор <span class="warm-word">подписи</span></h1>
+      <p class="page-sub">Напишите имя и выберите стиль: 16 рукописных шрифтов, из них 9 с кириллицей. Подпись можно скачать картинкой PNG.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="row two">
+      <div class="panel">
+        <label><span class="field-label">Имя или подпись</span>
+          <input class="inp" id="name" value="Алексей Смирнов" maxlength="60" autocomplete="off"></label>
+        <div style="margin-top:18px">
+          <span class="field-label">Цвет чернил</span>
+          <div class="swatches" id="inks">
+            <input type="color" id="ink-custom" value="#1f3a93" aria-label="Свой цвет">
+          </div>
+        </div>
+        <div class="ctl" style="margin-top:18px">
+          <label><span class="field-label">Размер: <b id="size-v">72</b> px</span><input type="range" id="size" min="36" max="140" value="72"></label>
+          <label><span class="field-label">Наклон: <b id="slant-v">0</b>°</span><input type="range" id="slant" min="-20" max="20" value="0"></label>
+          <label><span class="field-label">Интервал: <b id="space-v">0</b></span><input type="range" id="space" min="-4" max="12" value="0"></label>
+          <label><span class="field-label">Толщина обводки: <b id="bold-v">0</b></span><input type="range" id="bold" min="0" max="3" step=".5" value="0"></label>
+        </div>
+        <div class="inline" style="margin-top:16px;gap:18px">
+          <label class="switch"><input type="checkbox" id="flourish" checked><span></span>Росчерк</label>
+          <div class="seg" role="group" aria-label="Фон">
+            <button type="button" data-bg="paper" aria-pressed="true">Бумага</button>
+            <button type="button" data-bg="check" aria-pressed="false">Прозрачный</button>
+            <button type="button" data-bg="dark" aria-pressed="false">Тёмный</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="inline" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0" id="font-name">Шрифт</h2>
+          <span class="tag" id="font-cyr"></span>
+        </div>
+        <div class="paper" id="stage-paper"><div class="stage"><canvas id="cv" aria-label="Предпросмотр подписи"></canvas></div></div>
+        <div class="btn-row">
+          <button class="keycap" type="button" id="dl">Скачать PNG</button>
+          <button class="ghost-pill flat" type="button" id="dl2x">PNG ×4 для печати</button>
+        </div>
+        <p class="note">При фоне «Прозрачный» картинка сохраняется без фона, и её можно наложить на документ.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="inline" style="justify-content:space-between;margin-bottom:14px">
+        <h2 style="margin:0">Стили</h2>
+        <div class="seg" role="group" aria-label="Показать">
+          <button type="button" data-show="all" aria-pressed="true">Все</button>
+          <button type="button" data-show="cyr" aria-pressed="false">С кириллицей</button>
+        </div>
+      </div>
+      <div class="fonts" id="fonts"></div>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const FONTS = [
+      { f: "Marck Script", label: "Марк" }, { f: "Bad Script", label: "Бэд Скрипт" }, { f: "Great Vibes", label: "Грейт Вайбс" },
+      { f: "Caveat", label: "Кавеат", w: 500 }, { f: "Pacifico", label: "Пасифико" }, { f: "Lobster", label: "Лобстер" },
+      { f: "Comforter", label: "Комфортер" }, { f: "Neucha", label: "Нейча" }, { f: "Amatic SC", label: "Аматик", w: 700 },
+      { f: "Alex Brush", label: "Алекс Браш" }, { f: "Allura", label: "Аллура" }, { f: "Sacramento", label: "Сакраменто" },
+      { f: "Mr Dafoe", label: "Мистер Дафо" }, { f: "Homemade Apple", label: "Хоумейд Эппл" },
+      { f: "Herr Von Muellerhoff", label: "Херр фон Мюллерхофф" }, { f: "Monsieur La Doulaise", label: "Месье ла Дулез" }
+    ];
+    const INKS = [["#111214", "Чёрный"], ["#1f3a93", "Синие чернила"], ["#0b1e5b", "Тёмно-синий"], ["#7a1712", "Бордовый"], ["#ff6b4a", "Коралловый"], ["#ffffff", "Белый"]];
+    const st = { font: 0, ink: "#1f3a93", bg: "paper", show: "all" };
+    const hasCyr = s => /[а-яё]/i.test(s);
+    const fontCss = (F, px) => `${F.w || 400} ${px}px '${F.f}'`;
+
+    // Does the font really contain Cyrillic? Compare widths against two different fallbacks.
+    const probe = document.createElement("canvas").getContext("2d");
+    function supportsCyr(F) {
+      const w = fb => { probe.font = `${F.w || 400} 40px '${F.f}', ${fb}`; return probe.measureText("ЖзыЮщ").width; };
+      return Math.abs(w("monospace") - w("serif")) < .5;
+    }
+
+    $("#inks").insertAdjacentHTML("afterbegin", INKS.map(([c, n]) =>
+      `<button class="swatch" type="button" style="background:${c}" data-ink="${c}" aria-label="${n}" title="${n}" aria-pressed="${c === st.ink}"></button>`).join(""));
+
+    function renderCards() {
+      const name = $("#name").value || "Подпись";
+      const cyrText = hasCyr(name);
+      $("#fonts").innerHTML = FONTS.map((F, i) => {
+        if (st.show === "cyr" && F.cyr === false) return "";
+        const dim = cyrText && F.cyr === false;
+        return `<button class="font-card ${dim ? "dim" : ""}" type="button" data-font="${i}" aria-pressed="${i === st.font}">
+          <span class="paper ${st.bg === "dark" ? "bg-dark" : ""}" style="--ink:${st.ink};font:${fontCss(F, F.f === "Amatic SC" ? 44 : 36)}">${Site.esc(name)}</span>
+          <span class="meta"><span>${F.f}</span>${F.cyr == null ? "" : `<span class="tag ${F.cyr ? "warm-tag" : ""}">${F.cyr ? "кириллица" : "латиница"}</span>`}</span>
+        </button>`;
+      }).join("");
+    }
+
+    // Draws the signature on a canvas; scale = pixel density for export.
+    function draw(canvas, scale = 2, forExport = false) {
+      const F = FONTS[st.font];
+      const text = $("#name").value || "Подпись";
+      const size = +$("#size").value, slant = +$("#slant").value, space = +$("#space").value, bold = +$("#bold").value;
+      const ctx = canvas.getContext("2d");
+      ctx.font = fontCss(F, size);
+      if ("letterSpacing" in ctx) ctx.letterSpacing = space + "px";
+      const m = ctx.measureText(text);
+      const skew = Math.tan(-slant * Math.PI / 180);
+      const padX = size * .5 + Math.abs(skew) * size, padY = size * .45;
+      const asc = m.actualBoundingBoxAscent || size * .8, desc = m.actualBoundingBoxDescent || size * .3;
+      const flourishH = $("#flourish").checked ? size * .35 : 0;
+      const W = Math.ceil(m.width + padX * 2), H = Math.ceil(asc + desc + padY * 2 + flourishH);
+      canvas.width = W * scale; canvas.height = H * scale;
+      if (!forExport) canvas.style.width = Math.min(W, canvas.parentElement.clientWidth - 56) + "px";
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      if (forExport && st.bg !== "check") { ctx.fillStyle = st.bg === "dark" ? "#121316" : "#f7f5f0"; ctx.fillRect(0, 0, W, H); }
+      ctx.font = fontCss(F, size);
+      if ("letterSpacing" in ctx) ctx.letterSpacing = space + "px";
+      const baseY = padY + asc;
+      ctx.transform(1, 0, skew, 1, -skew * baseY, 0);
+      ctx.fillStyle = ctx.strokeStyle = st.ink;
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(text, padX, baseY);
+      if (bold) { ctx.lineWidth = bold; ctx.lineJoin = "round"; ctx.strokeText(text, padX, baseY); }
+      if (flourishH) {
+        const x0 = padX + m.width * .05, x1 = padX + m.width * 1.02, y = baseY + desc * .6 + flourishH * .4;
+        ctx.lineWidth = Math.max(1.2, size / 34); ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x0, y + flourishH * .15);
+        ctx.bezierCurveTo(x0 + m.width * .3, y - flourishH * .35, x0 + m.width * .7, y + flourishH * .45, x1, y - flourishH * .25);
+        ctx.stroke();
+      }
+    }
+
+    function render() {
+      const F = FONTS[st.font];
+      $("#font-name").textContent = F.f;
+      $("#font-cyr").textContent = F.cyr == null ? "проверка…" : F.cyr ? "есть кириллица" : "только латиница";
+      $("#font-cyr").className = "tag" + (F.cyr ? " warm-tag" : "");
+      const paper = $("#stage-paper");
+      paper.className = "paper" + (st.bg === "dark" ? " bg-dark" : st.bg === "check" ? " bg-check" : "");
+      draw($("#cv"), 2);
+    }
+    const all = () => { renderCards(); render(); };
+
+    function download(scale) {
+      const c = document.createElement("canvas");
+      draw(c, scale, true);
+      c.toBlob(b => {
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: `podpis-${FONTS[st.font].f.replace(/\s+/g, "-").toLowerCase()}.png` });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        Site.toast("PNG сохранён");
+      }, "image/png");
+    }
+
+    const press = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(val)));
+    $("#name").addEventListener("input", all);
+    ["size", "slant", "space", "bold"].forEach(id => $("#" + id).addEventListener("input", e => { $(`#${id}-v`).textContent = e.target.value; render(); }));
+    $("#flourish").addEventListener("change", render);
+    $("#fonts").addEventListener("click", e => { const b = e.target.closest("[data-font]"); if (!b) return; st.font = +b.dataset.font; press("[data-font]", "font", st.font); render(); });
+    $("#inks").addEventListener("click", e => { const b = e.target.closest("[data-ink]"); if (!b) return; st.ink = b.dataset.ink; press("[data-ink]", "ink", st.ink); all(); });
+    $("#ink-custom").addEventListener("input", e => { st.ink = e.target.value; press("[data-ink]", "ink", ""); all(); });
+    document.querySelectorAll("[data-bg]").forEach(b => b.addEventListener("click", () => { st.bg = b.dataset.bg; press("[data-bg]", "bg", st.bg); all(); }));
+    document.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => { st.show = b.dataset.show; press("[data-show]", "show", st.show); renderCards(); }));
+    $("#dl").addEventListener("click", () => download(2));
+    $("#dl2x").addEventListener("click", () => download(4));
+    addEventListener("resize", render);
+
+    all();
+    // Load every font, then detect Cyrillic support and redraw.
+    Promise.all(FONTS.map(F => document.fonts.load(fontCss(F, 40), "AaЖж").catch(() => {}))).then(() => {
+      FONTS.forEach(F => { F.cyr = supportsCyr(F); });
+      all();
+    });
+  }
+  </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сравнение телефонов · Rafael.tools</title>
+  <meta name="claude:search" content="Сравнение смартфонов как сравнение машин: каталог телефонов 2025 года с фильтрами, поиск через командную строку и таблица до четырёх моделей бок о бок с подсветкой лучших характеристик и итоговым счётом. Тёмный дизайн с тёплым анимированным сиянием.">
+  <meta name="description" content="Сравните до 4 смартфонов бок о бок: экран, камеры, батарея, цена. Лучшее значение в каждой строке подсвечено.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <div data-site-nav></div>
+
+  <section class="hero" id="top">
+    <div class="aurora"></div>
+    <div class="hero-inner">
+      <a class="eyebrow" href="#catalog"><span class="eyebrow-dot"></span><span>17 смартфонов</span><span class="eyebrow-sep"></span><span>поиск по <span data-key-hint>⌘K</span></span></a>
+      <h1 class="hero-title">Сравните любые четыре телефона <br>и узнайте, кто <span class="warm-word">лучше</span>.</h1>
+      <p class="hero-sub">Экран, камеры, батарея и цена в одной таблице, как при сравнении машин. Лучшее значение в каждой строке подсвечивается.</p>
+      <div class="keycaps">
+        <button class="keycap" type="button" data-preset="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>Сравнить iPhone</button>
+        <button class="keycap" type="button" data-preset="android"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M4.5 17a7.5 7.5 0 0 1 15 0z"/><rect x="6.2" y="5.6" width="1.4" height="4.4" rx=".7" transform="rotate(-30 6.9 7.8)"/><rect x="16.4" y="5.6" width="1.4" height="4.4" rx=".7" transform="rotate(30 17.1 7.8)"/></g><circle cx="9.2" cy="13.4" r="1" fill="#e6e6e6"/><circle cx="14.8" cy="13.4" r="1" fill="#e6e6e6"/></svg>Флагманы на Android</button>
+      </div>
+      <p class="mono-caption" id="caption"></p>
+
+      <div class="cmd" id="cmd">
+        <div class="cmd-input">
+          <svg class="cmd-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <div class="field">
+            <input id="cmd-q" autocomplete="off" spellcheck="false" placeholder="Модель, бренд или процессор…" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Поиск телефонов">
+            <span class="mirror" aria-hidden="true"><span id="cmd-mirror"></span><i class="caret"></i></span>
+          </div>
+          <span class="mode-pill">Сравнение</span>
+        </div>
+        <ul class="cmd-list" id="cmd-list" role="listbox"></ul>
+        <div class="cmd-foot"><span>↑↓ выбор · ↵ добавить · esc закрыть</span><span class="cmd-brand">Rafael.tools</span></div>
+      </div>
+      <a class="ghost-pill" href="#catalog">Все телефоны <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section id="catalog">
+      <div class="section-head"><h2>Каталог</h2><p class="result-count" id="result-count"></p></div>
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="compare">
+      <div class="section-head">
+        <h2>Сравнение</h2>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="only-diff"><span></span>Скрыть одинаковое</label>
+          <label class="switch"><input type="checkbox" id="highlight" checked><span></span>Подсветить лучшее</label>
+          <button class="ghost-pill sm" id="share" type="button">Копировать ссылку</button>
+          <button class="ghost-pill sm" id="clear" type="button">Очистить</button>
+        </div>
+      </div>
+      <div id="compare-body"></div>
+    </section>
+
+    <p class="disclaimer" id="method">Характеристики взяты из анонсов производителей и могут отличаться по регионам и версиям. Перед покупкой проверьте сайт производителя. Цены указаны стартовые в США за базовую версию. «Лучшее» означает самое большое или самое маленькое значение в строке и ничего не говорит о софте или удобстве.</p>
+  </main>
+
+  <div class="tray" id="tray" hidden>
+    <div class="tray-inner"><div class="tray-items" id="tray-items"></div><a class="keycap sm" href="#compare">Сравнить</a></div>
+  </div>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="data.js"></script>
+  <script src="../assets/compare.js"></script>
+</body>
+</html>

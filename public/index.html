@@ -1,155 +1,123 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PhoneCompare · Compare smartphones side by side</title>
-  <meta name="claude:search" content="A smartphone comparison website that works like a car comparison site. Browse a catalog of 2025 phones, search with a command bar, and line up to four phones side by side, with the best spec in each row highlighted and a scorecard. Dark design with a warm animated aurora background.">
-  <meta name="description" content="Compare smartphones side by side, like comparing cars: specs, cameras, battery, display and price for up to 4 phones.">
+  <title>Rafael.tools · Полезные инструменты в браузере</title>
+  <meta name="claude:search" content="Rafael.tools — набор бесплатных онлайн-инструментов на русском: сравнение машин и телефонов, история автомарок, расшифровка шин, коды регионов на номерах, статистика продаж автомобилей, коды цвета, смешивание цветов, азбука Морзе и генератор подписи. Поиск инструментов через командную строку, тёмный дизайн с тёплым сиянием.">
+  <meta name="description" content="Бесплатные инструменты в браузере: сравнение машин и телефонов, шины, номера, история марок, цвета, азбука Морзе, генератор подписи.">
   <meta name="theme-color" content="#07080a">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PhoneCompare · Compare smartphones side by side">
-  <meta property="og:description" content="Pick up to 4 phones and compare every spec in one table, with the best value in each row highlighted.">
+  <meta property="og:title" content="Rafael.tools · Полезные инструменты в браузере">
+  <meta property="og:description" content="Десять бесплатных инструментов: авто, техника, цвет и текст. Всё работает прямо в браузере.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-  <!-- Shared SVG glyphs -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="g-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></symbol>
-    <symbol id="g-android" viewBox="0 0 24 24"><g fill="currentColor"><path d="M4.5 17a7.5 7.5 0 0 1 15 0z"/><rect x="6.2" y="5.6" width="1.4" height="4.4" rx=".7" transform="rotate(-30 6.9 7.8)"/><rect x="16.4" y="5.6" width="1.4" height="4.4" rx=".7" transform="rotate(30 17.1 7.8)"/></g><circle cx="9.2" cy="13.4" r="1" fill="#e6e6e6"/><circle cx="14.8" cy="13.4" r="1" fill="#e6e6e6"/></symbol>
-    <symbol id="g-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3" stroke-linecap="round"/></g></symbol>
-    <symbol id="g-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></g></symbol>
-    <symbol id="g-diamond" viewBox="0 0 24 24"><defs><linearGradient id="warm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff6b4a"/><stop offset="1" stop-color="#ff2f3a"/></linearGradient></defs><path d="M12 1.5 22.5 12 12 22.5 1.5 12z" fill="url(#warm)"/><path d="M12 6.5 17.5 12 12 17.5 6.5 12z" fill="#07080a" opacity=".55"/></symbol>
-  </svg>
-
-  <header class="nav-wrap">
-    <nav class="pill-nav" aria-label="Main">
-      <a class="logo" href="#top"><svg class="logo-mark"><use href="#g-diamond"/></svg>PhoneCompare</a>
-      <div class="nav-links">
-        <a href="#catalog">Phones</a>
-        <a href="#compare">Compare</a>
-        <a href="#scorecard" id="nav-score">Scorecard</a>
-        <a href="#method">Methodology</a>
-      </div>
-      <div class="nav-right">
-        <button class="nav-muted" id="nav-search" type="button">Search <kbd>⌘K</kbd></button>
-        <a class="nav-cta" href="#compare"><svg><use href="#g-phone"/></svg>Compare <b id="nav-count">0</b></a>
-      </div>
-    </nav>
-  </header>
+  <div data-site-nav></div>
 
   <section class="hero" id="top">
-    <div class="aurora" aria-hidden="true">
-      <span class="blade b1"></span>
-      <span class="blade b2"></span>
-      <span class="blade b3"></span>
-      <span class="blade b4"></span>
-      <span class="blade b5"></span>
-      <span class="scrim"></span>
-      <svg class="grain" xmlns="http://www.w3.org/2000/svg">
-        <filter id="grain-f"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
-        <rect width="100%" height="100%" filter="url(#grain-f)"/>
-      </svg>
-      <span class="vignette"></span>
-    </div>
-
+    <div class="aurora"></div>
     <div class="hero-inner">
-      <a class="eyebrow" href="#catalog"><span class="eyebrow-dot"></span><span id="eyebrow-text">2025 lineup</span><span class="eyebrow-sep"></span><span>now with a <span id="eyebrow-key">⌘K</span> phone finder</span></a>
-
-      <h1 class="hero-title">Line up any four phones <br>and see who <span class="warm-word">wins</span>.</h1>
-      <p class="hero-sub">Compare display, cameras, battery and price in one table, the way you'd compare cars. The best value in each row lights up.</p>
-
+      <a class="eyebrow" href="#tools"><span class="eyebrow-dot"></span><span id="eyebrow-count">10 инструментов</span><span class="eyebrow-sep"></span><span>работают без сервера</span></a>
+      <h1 class="hero-title">Нужные инструменты — <br>в одном <span class="warm-word">месте</span>.</h1>
+      <p class="hero-sub">Сравнение машин и телефонов, шины, номера, история марок, цвета, азбука Морзе и подпись. Бесплатно, на русском и прямо в браузере.</p>
       <div class="keycaps">
-        <button class="keycap" type="button" data-preset="apple"><svg><use href="#g-apple"/></svg>Compare iPhones</button>
-        <button class="keycap" type="button" data-preset="android"><svg><use href="#g-android"/></svg>Compare Android flagships</button>
+        <a class="keycap" href="cars/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5V13l2-5.2A2 2 0 0 1 6.9 6.5h10.2a2 2 0 0 1 1.9 1.3L21 13v2.5a1 1 0 0 1-1 1h-1"/><path d="M5 16.5H4a1 1 0 0 1-1-1"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>Сравнить машины</a>
+        <a class="keycap" href="phones/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Сравнить телефоны</a>
       </div>
-      <p class="mono-caption" id="caption">17 phones · 6 brands · press ⌘K anywhere to search</p>
+      <p class="mono-caption" id="caption">поиск инструментов: <span data-key-hint>⌘K</span> или /</p>
 
       <div class="cmd" id="cmd">
         <div class="cmd-input">
-          <svg class="cmd-search"><use href="#g-search"/></svg>
+          <svg class="cmd-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
           <div class="field">
-            <input id="cmd-q" value="pixel" autocomplete="off" spellcheck="false" placeholder="Search phones, brands or chips…"
-                   role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Search phones">
-            <span class="mirror" aria-hidden="true"><span id="cmd-mirror">pixel</span><i class="caret"></i></span>
+            <input id="cmd-q" value="авто" autocomplete="off" spellcheck="false" placeholder="Что нужно сделать? Например: шина, цвет, морзе…" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Поиск инструментов">
+            <span class="mirror" aria-hidden="true"><span id="cmd-mirror">авто</span><i class="caret"></i></span>
           </div>
-          <span class="mode-pill">Compare</span>
+          <span class="mode-pill">Инструменты</span>
         </div>
         <ul class="cmd-list" id="cmd-list" role="listbox"></ul>
-        <div class="cmd-foot">
-          <span>↑↓ navigate · ↵ add to compare · esc dismiss</span>
-          <span class="cmd-brand"><svg><use href="#g-diamond"/></svg>PhoneCompare</span>
-        </div>
+        <div class="cmd-foot"><span>↑↓ выбор · ↵ открыть · esc закрыть</span><span class="cmd-brand">Rafael.tools</span></div>
       </div>
 
-      <a class="ghost-pill" href="#catalog">Browse all phones <span aria-hidden="true">→</span></a>
+      <a class="ghost-pill" href="#tools">Все инструменты <span aria-hidden="true">→</span></a>
     </div>
-
-    <aside class="badge" aria-label="Catalog summary">
-      <svg class="badge-mark"><use href="#g-diamond"/></svg>
-      <div>
-        <div class="badge-kicker">Catalog · 2025 lineup</div>
-        <div class="badge-title" id="badge-title">17 phones · 6 brands</div>
-      </div>
-    </aside>
   </section>
 
-  <main class="wrap">
-    <section id="catalog">
-      <div class="section-head">
-        <h2>Browse phones</h2>
-        <p class="result-count" id="result-count"></p>
-      </div>
-      <div class="filters">
-        <input id="search" type="search" placeholder="Search model or chip…" aria-label="Search phones">
-        <select id="brand" aria-label="Brand"><option value="">All brands</option></select>
-        <select id="form" aria-label="Type">
-          <option value="">All types</option>
-          <option>Bar</option><option>Foldable</option><option>Flip</option>
-        </select>
-        <label class="price">Max price <output id="price-out"></output>
-          <input id="price" type="range" min="400" max="2000" step="50">
-        </label>
-        <select id="sort" aria-label="Sort">
-          <option value="newest">Newest first</option>
-          <option value="price-asc">Price: low to high</option>
-          <option value="price-desc">Price: high to low</option>
-          <option value="battery">Biggest battery</option>
-          <option value="screen">Biggest screen</option>
-          <option value="weight">Lightest</option>
-        </select>
-      </div>
-      <div class="grid" id="grid"></div>
-    </section>
-
-    <section id="compare">
-      <div class="section-head">
-        <h2>Comparison</h2>
-        <div class="toggles">
-          <label class="switch"><input type="checkbox" id="only-diff"><span></span>Hide identical specs</label>
-          <label class="switch"><input type="checkbox" id="highlight" checked><span></span>Highlight best</label>
-          <button class="ghost-pill sm" id="share" type="button">Copy link</button>
-          <button class="ghost-pill sm" id="clear" type="button">Clear</button>
-        </div>
-      </div>
-      <div id="compare-body"></div>
-    </section>
-
-    <p class="disclaimer" id="method">Specs come from launch announcements and may differ by region or variant. Check the maker's site before you buy. Prices are US launch prices for the base storage model. "Best" marks the highest or lowest value in a row; it says nothing about software, comfort or how a phone feels in the hand.</p>
+  <main class="wrap" id="tools" style="scroll-margin-top:90px">
+    <div id="cats"></div>
   </main>
 
-  <div class="tray" id="tray" hidden>
-    <div class="tray-inner">
-      <div class="tray-items" id="tray-items"></div>
-      <a class="keycap sm" href="#compare">Compare now</a>
-    </div>
-  </div>
+  <div data-site-footer></div>
+  <script src="assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { TOOLS, CATS, url, icon, esc, plural } = Site;
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    const KEY = isMac ? "⌘K" : "Ctrl K", MOD = isMac ? "⌘" : "Ctrl";
+    document.querySelectorAll("[data-key-hint]").forEach(k => (k.textContent = KEY));
+    $("#eyebrow-count").textContent = `${TOOLS.length} ${plural(TOOLS.length, ["инструмент", "инструмента", "инструментов"])}`;
 
-  <script src="data/phones.js"></script>
-  <script src="app.js"></script>
+    $("#cats").innerHTML = CATS.map(c => {
+      const ts = TOOLS.filter(t => t.cat === c.id);
+      return `<section class="cat-block" id="${c.id}">
+        <h2 class="section-title">${c.title} <small>${ts.length}</small></h2>
+        <div class="tool-grid">${ts.map(t => `
+          <a class="tool-card" href="${url(t.id + "/")}">
+            <span class="tc-ico">${icon(t.icon)}</span>
+            <h3>${esc(t.title)}</h3>
+            <p>${esc(t.desc)}</p>
+            <span class="tc-go">Открыть ${icon("arrow")}</span>
+          </a>`).join("")}</div>
+      </section>`;
+    }).join("");
+
+    // ---- tool finder in the command bar ----
+    let q = $("#cmd-q").value, active = 0, results = [];
+    const catName = id => CATS.find(c => c.id === id).title;
+    function render() {
+      const t = q.trim().toLowerCase();
+      results = TOOLS.filter(x => !t || t.split(/\s+/).every(w => `${x.title} ${x.desc} ${x.keys} ${catName(x.cat)}`.toLowerCase().includes(w))).slice(0, 4);
+      active = Math.min(active, Math.max(0, results.length - 1));
+      $("#cmd-mirror").textContent = q;
+      $(".field").classList.toggle("empty", !q);
+      $("#cmd-list").innerHTML = results.length ? results.map((x, i) => `
+        <li class="cmd-row ${i === active ? "active" : ""}" role="option" id="opt-${i}" aria-selected="${i === active}" data-i="${i}">
+          <span class="ico">${icon(x.icon)}</span>
+          <span class="label">${esc(x.title)}</span>
+          <span class="arg">${esc(catName(x.cat).toLowerCase())} · ${esc(x.id)}/</span>
+          <span class="shortcut">${(i === active ? ["↵"] : [MOD, String(i + 1)]).map(k => `<kbd>${k}</kbd>`).join("")}</span>
+        </li>`).join("") : `<li class="cmd-empty">Ничего не нашлось по «${esc(q)}». Попробуйте: машина, цвет, шина, подпись.</li>`;
+      $("#cmd-q").setAttribute("aria-activedescendant", `opt-${active}`);
+    }
+    const open = i => { if (results[i]) location.href = url(results[i].id + "/"); };
+    const input = $("#cmd-q");
+    input.addEventListener("input", e => { q = e.target.value; active = 0; render(); });
+    input.addEventListener("keydown", e => {
+      const n = results.length;
+      if (e.key === "ArrowDown" && n) { e.preventDefault(); active = (active + 1) % n; render(); }
+      else if (e.key === "ArrowUp" && n) { e.preventDefault(); active = (active - 1 + n) % n; render(); }
+      else if (e.key === "Enter") { e.preventDefault(); open(active); }
+      else if (e.key === "Escape") input.blur();
+      else if ((e.metaKey || e.ctrlKey) && /^[1-4]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); }
+    });
+    $("#cmd-list").addEventListener("mousemove", e => { const r = e.target.closest("[data-i]"); if (r && +r.dataset.i !== active) { active = +r.dataset.i; render(); } });
+    $("#cmd-list").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) open(+r.dataset.i); });
+    document.addEventListener("keydown", e => {
+      const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        $("#cmd").scrollIntoView({ block: "center", behavior: "smooth" });
+        input.focus({ preventScroll: true }); input.select();
+      }
+    });
+    render();
+  }
+  </script>
 </body>
 </html>

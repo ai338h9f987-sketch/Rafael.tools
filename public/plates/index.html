@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Номера: регионы и страны · Rafael.tools</title>
+  <meta name="claude:search" content="Справочник кодов на автомобильных номерах: коды регионов России, буквенные коды областей Украины и международные коды стран. Введите номер или код, чтобы узнать регион, и посмотрите, как номер выглядит на табличке.">
+  <meta name="description" content="Коды регионов на номерах России, коды областей Украины и международные коды стран. Конструктор номерного знака.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Roboto+Condensed:wght@500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .plate-svg { width: 100%; max-width: 560px; display: block; margin: 8px auto 0; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+    .plate-in { font-family: var(--mono) !important; font-size: 22px !important; text-transform: uppercase; text-align: center; letter-spacing: .06em; }
+    .lookup { text-align: center; margin-top: 18px; font-size: 18px; }
+    .lookup b { color: var(--amber); }
+    .codes-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+    .codes-cell .tag { font-family: var(--mono); font-size: 13px; }
+    .tbl td:first-child { min-width: 220px; }
+    .intl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+    .intl div { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); font-size: 14px; }
+    .intl div.hit { border-color: rgba(255,107,74,.5); background: rgba(255,107,74,.1); }
+    .oval { min-width: 54px; height: 32px; padding: 0 8px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #000; border: 2px solid #000; font: 700 13px var(--sans); }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Авто</span></span>
+      <h1 class="page-title">Номера: регионы <span class="warm-word">и страны</span></h1>
+      <p class="page-sub">Введите номер или код региона, чтобы узнать, откуда машина. Внизу таблицы для России и Украины и международные коды стран.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel glass">
+      <div class="inline" style="justify-content:center;margin-bottom:14px">
+        <div class="seg" role="group" aria-label="Формат номера">
+          <button type="button" data-fmt="ru" aria-pressed="true">Россия</button>
+          <button type="button" data-fmt="ua" aria-pressed="false">Украина</button>
+        </div>
+      </div>
+      <input class="inp plate-in" id="plate" value="А777МР 77" aria-label="Номер автомобиля" autocomplete="off" spellcheck="false">
+      <svg class="plate-svg" id="svg" viewBox="0 0 520 112" aria-label="Номерной знак"></svg>
+      <div class="lookup" id="lookup" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="inline" style="justify-content:space-between;margin-bottom:14px">
+        <div class="seg" role="group" aria-label="Справочник">
+          <button type="button" data-tab="ru" aria-pressed="true">Регионы России</button>
+          <button type="button" data-tab="ua" aria-pressed="false">Области Украины</button>
+          <button type="button" data-tab="intl" aria-pressed="false">Страны мира</button>
+        </div>
+        <input class="inp" id="q" type="search" placeholder="Код или название…" style="max-width:280px" aria-label="Поиск по справочнику">
+      </div>
+      <div id="table"></div>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="data.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const esc = Site.esc;
+    const P = window.PLATES;
+    const LAT2CYR = { A: "А", B: "В", E: "Е", K: "К", M: "М", H: "Н", O: "О", P: "Р", C: "С", T: "Т", Y: "У", X: "Х" };
+    const CYR2LAT = Object.fromEntries(Object.entries(LAT2CYR).map(([l, c]) => [c, l])); CYR2LAT["І"] = "I";
+    const RU_ALL = [...P.RU, ...P.RU_DISPUTED];
+    const regionByCode = code => RU_ALL.find(([, cs]) => cs.includes(+code));
+    const uaByPrefix = pre => P.UA.find(([, a, b]) => a === pre || b === pre);
+    let fmt = "ru", tab = "ru", q = "";
+
+    // ---------- plate ----------
+    function drawRu(raw) {
+      let s = raw.toUpperCase().replace(/[^0-9A-ZА-ЯЁ]/g, "").replace(/[A-Z]/g, ch => LAT2CYR[ch] || ch);
+      const m = s.match(/^([А-ЯЁ])(\d{3})([А-ЯЁ]{2})(\d{2,3})?$/);
+      const allowed = /^[АВЕКМНОРСТУХ]$/;
+      let msg = "";
+      if (!m) msg = "Формат российского номера: буква, три цифры, две буквы и код региона, например А123ВС 77.";
+      else if (![m[1], ...m[3]].every(ch => allowed.test(ch))) msg = "На российских номерах используются только буквы А, В, Е, К, М, Н, О, Р, С, Т, У, Х.";
+      const L1 = m ? m[1] : (s[0] || "А"), D = m ? m[2] : "000", L2 = m ? m[3] : "АА", R = m ? (m[4] || "") : "";
+      $("#svg").innerHTML = `
+        <rect x="2" y="2" width="516" height="108" rx="9" fill="#fff" stroke="#111" stroke-width="4"/>
+        <rect x="8" y="8" width="504" height="96" rx="5" fill="none" stroke="#111" stroke-width="2"/>
+        <line x1="394" y1="8" x2="394" y2="104" stroke="#111" stroke-width="3"/>
+        <g font-family="Roboto Condensed, Arial Narrow, sans-serif" font-weight="500" fill="#111" text-anchor="middle">
+          <text x="52" y="94" font-size="74">${esc(L1)}</text>
+          <text x="196" y="94" font-size="96" letter-spacing="2">${esc(D)}</text>
+          <text x="328" y="94" font-size="72" letter-spacing="1">${esc(L2)}</text>
+          <text x="456" y="${R.length === 3 ? 68 : 70}" font-size="${R.length === 3 ? 58 : 66}">${esc(R || "—")}</text>
+          <text x="438" y="96" font-size="20">RUS</text>
+        </g>
+        <g transform="translate(468 82)"><rect width="34" height="7" fill="#fff" stroke="#111" stroke-width=".8"/><rect y="7" width="34" height="7" fill="#0039a6"/><rect y="14" width="34" height="7" fill="#d52b1e"/></g>`;
+      if (msg) return lookup(`<span class="muted">${msg}</span>`);
+      if (!R) return lookup(`<span class="muted">Добавьте код региона в конце, например 77.</span>`);
+      const reg = regionByCode(R);
+      lookup(reg ? `Регион <b>${esc(R)}</b>: ${esc(reg[0])}` : `Код <b>${esc(R)}</b> сейчас не выдаётся ни одному региону.`);
+    }
+
+    function drawUa(raw) {
+      const s = raw.toUpperCase().replace(/[^0-9A-ZА-ЯІЁ]/g, "").replace(/[А-ЯІ]/g, ch => CYR2LAT[ch] || ch);
+      const m = s.match(/^([A-Z]{2})(\d{4})([A-Z]{2})$/);
+      $("#svg").innerHTML = `
+        <rect x="2" y="2" width="516" height="108" rx="9" fill="#fff" stroke="#111" stroke-width="4"/>
+        <rect x="6" y="6" width="56" height="100" rx="5" fill="#0d3fa1"/>
+        <g transform="translate(17 22)"><rect width="34" height="12" fill="#0057b7"/><rect y="12" width="34" height="12" fill="#ffd700"/></g>
+        <text x="34" y="88" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="22" fill="#fff" text-anchor="middle">UA</text>
+        <text x="290" y="92" font-family="Roboto Condensed, Arial Narrow, sans-serif" font-weight="500" font-size="88" letter-spacing="3" fill="#111" text-anchor="middle">${esc(m ? `${m[1]} ${m[2]} ${m[3]}` : s || "AA 0000 AA")}</text>`;
+      if (!m) return lookup(`<span class="muted">Формат украинского номера: две буквы, четыре цифры, две буквы, например AA 1234 BC.</span>`);
+      const reg = uaByPrefix(m[1]);
+      lookup(reg ? `Код <b>${esc(m[1])}</b>: ${esc(reg[0])}` : `Код <b>${esc(m[1])}</b> не относится к региональным сериям.`);
+    }
+    const lookup = html => { $("#lookup").innerHTML = html; };
+    const drawPlate = () => (fmt === "ru" ? drawRu : drawUa)($("#plate").value);
+
+    // ---------- reference tables ----------
+    function renderTable() {
+      const t = q.trim().toLowerCase();
+      const hit = (name, codes) => !t || name.toLowerCase().includes(t) || codes.some(c => String(c).toLowerCase() === t || String(c).toLowerCase().startsWith(t));
+      let html = "";
+      if (tab === "ru") {
+        const rows = P.RU.filter(([n, c]) => hit(n, c));
+        const disp = P.RU_DISPUTED.filter(([n, c]) => hit(n, c));
+        html = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Регион</th><th>Коды</th></tr></thead><tbody>
+          ${rows.map(([n, c]) => `<tr><td>${esc(n)}</td><td><div class="codes-cell">${c.map(x => `<span class="tag">${String(x).padStart(2, "0")}</span>`).join("")}</div></td></tr>`).join("")}
+          ${disp.length ? `<tr><td colspan="2" class="small muted" style="padding-top:16px">Коды, которые Россия выдаёт на занятых ею территориях Украины. Международно эти территории признаются украинскими.</td></tr>` : ""}
+          ${disp.map(([n, c]) => `<tr><td>${esc(n)}</td><td><div class="codes-cell">${c.map(x => `<span class="tag">${x}</span>`).join("")}</div></td></tr>`).join("")}
+          </tbody></table></div>
+          <p class="note">Раньше использовались и другие коды: ${P.RU_OLD.map(([n, c]) => `${c} — ${esc(n)}`).join("; ")}. Номера, выданные до объединения регионов, остаются действительными.</p>`;
+        if (!rows.length && !disp.length) html = `<p class="muted">Ничего не найдено.</p>`;
+      } else if (tab === "ua") {
+        const rows = P.UA.filter(([n, a, b]) => hit(n, [a, b]));
+        html = rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Область</th><th>Серия 2004 г.</th><th>Серия 2013 г.</th></tr></thead><tbody>
+          ${rows.map(([n, a, b]) => `<tr><td>${esc(n)}</td><td><span class="tag">${a}</span></td><td><span class="tag">${b}</span></td></tr>`).join("")}
+          </tbody></table></div><p class="note">Две буквы в начале украинского номера обозначают область. Когда номера первой серии заканчивались, область получала вторую.</p>` : `<p class="muted">Ничего не найдено.</p>`;
+      } else {
+        const rows = P.INTL.filter(([c, n]) => hit(n, [c]));
+        html = rows.length ? `<div class="intl">${rows.map(([c, n]) => `<div class="${t && c.toLowerCase() === t ? "hit" : ""}"><span class="oval">${c}</span>${esc(n)}</div>`).join("")}</div>
+          <p class="note">Международный код страны ставят на номер (например, на синей полосе ЕС) или наклеивают в овале на кузов, когда машина выезжает за границу.</p>` : `<p class="muted">Ничего не найдено.</p>`;
+      }
+      $("#table").innerHTML = html;
+    }
+
+    const press = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === val));
+    document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => {
+      fmt = b.dataset.fmt; press("[data-fmt]", "fmt", fmt);
+      $("#plate").value = fmt === "ru" ? "А777МР 77" : "AA 1234 BC";
+      drawPlate();
+    }));
+    document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; press("[data-tab]", "tab", tab); renderTable(); }));
+    $("#plate").addEventListener("input", drawPlate);
+    $("#q").addEventListener("input", e => { q = e.target.value; renderTable(); });
+    drawPlate(); renderTable();
+    document.fonts && document.fonts.ready.then(drawPlate);
+  }
+  </script>
+</body>
+</html>

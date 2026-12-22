@@ -170,3 +170,91 @@ window.PHONES = [
     weight: 218, thickness: 9.0, ip: "IP68"
   }
 ];
+
+/* ---- Comparison config for the shared engine (assets/compare.js) ---- */
+(function () {
+  const P = window.PHONES;
+  const months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const fmtDate = v => { const [y, m] = v.split("-"); return `${months[+m - 1]} ${y}`; };
+  const gb = n => n >= 1024 ? `${n / 1024} ТБ` : `${n} ГБ`;
+  const num = v => Number(v).toLocaleString("ru-RU");
+  const price = p => p.priceUSD ? `$${num(p.priceUSD)}` : (p.priceNote || "—");
+  const unit = (u, d) => v => v == null ? (d || "—") : `${String(v).replace(".", ",")}${u}`;
+  const FORM = { Bar: "Моноблок", Foldable: "Складной", Flip: "Раскладушка" };
+
+  window.COMPARE = {
+    items: P,
+    noun: ["телефон", "телефона", "телефонов"],
+    icon: "phone",
+    cmdQuery: "pixel",
+    searchPlaceholder: "Модель или процессор…",
+    caption: key => `${P.length} телефонов · ${new Set(P.map(p => p.brand)).size} брендов · ${key} — поиск`,
+    presets: {
+      apple: ["iphone-17-pro-max", "iphone-17-pro", "iphone-air", "iphone-17"],
+      android: ["galaxy-s25-ultra", "pixel-10-pro-xl", "oneplus-13", "xiaomi-15-ultra"]
+    },
+    selects: [
+      { id: "brand", all: "Все бренды", get: p => p.brand },
+      { id: "form", all: "Все типы", get: p => FORM[p.form] }
+    ],
+    range: { label: "Цена до", step: 50, get: p => p.priceUSD, fmt: v => `$${num(v)}` },
+    sorts: [
+      { id: "new", label: "Сначала новые", cmp: (a, b) => b.released.localeCompare(a.released) },
+      { id: "cheap", label: "Сначала дешёвые", cmp: (a, b) => (a.priceUSD ?? 1e9) - (b.priceUSD ?? 1e9) },
+      { id: "pricey", label: "Сначала дорогие", cmp: (a, b) => (b.priceUSD ?? -1) - (a.priceUSD ?? -1) },
+      { id: "battery", label: "Большая батарея", cmp: (a, b) => (b.battery ?? 0) - (a.battery ?? 0) },
+      { id: "screen", label: "Большой экран", cmp: (a, b) => b.display.size - a.display.size },
+      { id: "light", label: "Самые лёгкие", cmp: (a, b) => a.weight - b.weight }
+    ],
+    name: p => p.model,
+    kicker: p => p.brand,
+    sub: price,
+    search: p => `${p.brand} ${p.model} ${p.chip} ${FORM[p.form]}`,
+    arg: p => `${p.chip.toLowerCase().replace(/\s+/g, "-")} · ${String(p.display.size).replace(".", ",")}″ · ${price(p)}`,
+    keys: p => [
+      ["Экран", `${String(p.display.size).replace(".", ",")}″ · ${p.display.refresh} Гц`],
+      ["Процессор", p.chip],
+      ["Камера", `${p.cam.main} Мп${p.cam.zoom > 1 ? ` · зум ${String(p.cam.zoom).replace(".", ",")}×` : ""}`],
+      ["Батарея", p.battery ? `${num(p.battery)} мА·ч` : "не раскрыта"]
+    ],
+    art: (p, small) => `<div class="art ${small ? "sm" : ""} ${p.form.toLowerCase()}" aria-hidden="true"><i></i></div>`,
+    specs: [
+      { group: "Общее", rows: [
+        { label: "Цена на старте", val: p => p.priceUSD, fmt: (v, p) => price(p), better: "low" },
+        { label: "Выход", val: p => p.released, fmt: fmtDate },
+        { label: "Тип", val: p => FORM[p.form] },
+        { label: "Система", val: p => p.os },
+        { label: "Обновления безопасности", val: p => p.updates, fmt: v => v == null ? "не указано" : `${v} лет`, better: "high" }
+      ]},
+      { group: "Экран", rows: [
+        { label: "Диагональ", val: p => p.display.size, fmt: unit("″"), better: "high" },
+        { label: "Разрешение", val: p => p.display.res[0] * p.display.res[1], fmt: (v, p) => `${p.display.res[0]} × ${p.display.res[1]}`, better: "high" },
+        { label: "Частота", val: p => p.display.refresh, fmt: unit(" Гц"), better: "high" },
+        { label: "Пиковая яркость", val: p => p.display.nits, fmt: v => `${num(v)} нит`, better: "high" },
+        { label: "Матрица", val: p => p.display.panel }
+      ]},
+      { group: "Производительность", rows: [
+        { label: "Процессор", val: p => p.chip },
+        { label: "ОЗУ (макс.)", val: p => p.ram, fmt: unit(" ГБ"), better: "high" },
+        { label: "Память", val: p => Math.max(...p.storage), fmt: (v, p) => p.storage.map(gb).join(" / "), better: "high" }
+      ]},
+      { group: "Камеры", rows: [
+        { label: "Основная", val: p => p.cam.main, fmt: unit(" Мп"), better: "high" },
+        { label: "Широкоугольная", val: p => p.cam.ultra, fmt: unit(" Мп", "нет"), better: "high" },
+        { label: "Телеобъектив", val: p => p.cam.tele, fmt: v => v ? v.replace(/MP/g, "Мп") : "нет" },
+        { label: "Оптический зум", val: p => p.cam.zoom, fmt: v => v > 1 ? `${String(v).replace(".", ",")}×` : "нет", better: "high" },
+        { label: "Фронтальная", val: p => p.cam.front, fmt: unit(" Мп"), better: "high" }
+      ]},
+      { group: "Батарея и зарядка", rows: [
+        { label: "Ёмкость", val: p => p.battery, fmt: v => v ? `${num(v)} мА·ч` : "не раскрыта", better: "high" },
+        { label: "Проводная зарядка", val: p => p.charge.wired, fmt: unit(" Вт"), better: "high" },
+        { label: "Беспроводная", val: p => p.charge.wireless, fmt: unit(" Вт", "нет"), better: "high" }
+      ]},
+      { group: "Корпус", rows: [
+        { label: "Вес", val: p => p.weight, fmt: unit(" г"), better: "low" },
+        { label: "Толщина", val: p => p.thickness, fmt: unit(" мм"), better: "low" },
+        { label: "Защита", val: p => p.ip }
+      ]}
+    ]
+  };
+})();

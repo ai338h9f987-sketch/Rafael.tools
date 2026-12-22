@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Смешивание цветов · Rafael.tools</title>
+  <meta name="claude:search" content="Смешивание цветов в процентах: добавьте до шести цветов, задайте доли ползунками (сумма держится на 100%) и получите итоговый цвет с кодами HEX, RGB, HSL и CMYK, формулой смеси и готовым CSS. Режимы: смешение света и простое среднее.">
+  <meta name="description" content="Смешайте до 6 цветов в процентах и получите итоговый цвет с кодами HEX, RGB, HSL и CMYK.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .mix-row { display: grid; grid-template-columns: 44px minmax(0, 120px) minmax(0, 1fr) 76px 36px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .mix-row:last-child { border-bottom: 0; }
+    .mix-row .inp { min-height: 40px; padding: 8px 10px; }
+    .pct { display: flex; align-items: center; gap: 4px; }
+    .pct .inp { text-align: right; }
+    .result { height: 240px; border-radius: 14px; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px -22px var(--res, transparent); }
+    .result b { font-family: var(--mono); font-size: 30px; font-weight: 500; }
+    .bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; margin-top: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+    .bar span { display: block; height: 100%; transition: width .15s; }
+    .formula { font-family: var(--mono); font-size: 14px; line-height: 1.7; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); overflow-wrap: anywhere; }
+    .formula i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; font-style: normal; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .presets button { display: inline-flex; align-items: center; gap: 6px; }
+    .presets i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+    @media (max-width: 600px) { .mix-row { grid-template-columns: 44px minmax(0, 1fr) 76px 36px; } .mix-row input[type=range] { grid-column: 1 / -1; grid-row: 2; } }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Цвет</span></span>
+      <h1 class="page-title">Смешивание <span class="warm-word">цветов</span></h1>
+      <p class="page-sub">Добавьте до шести цветов и задайте их доли в процентах. Сумма всегда 100%. В конце вы получите код итогового цвета.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="row two">
+      <div class="panel">
+        <div class="inline" style="justify-content:space-between;margin-bottom:6px">
+          <h2 style="margin:0">Цвета и доли</h2>
+          <button class="ghost-pill flat sm" type="button" id="add">+ Цвет</button>
+        </div>
+        <div id="rows"></div>
+        <div class="inline" style="margin-top:14px;justify-content:space-between">
+          <div class="seg" role="group" aria-label="Режим смешивания">
+            <button type="button" data-mode="linear" aria-pressed="true">Как свет</button>
+            <button type="button" data-mode="srgb" aria-pressed="false">Простое среднее</button>
+          </div>
+          <button class="ghost-pill flat sm" type="button" id="equal">Поровну</button>
+        </div>
+        <p class="note">«Как свет» смешивает в линейном RGB, как два луча прожектора: результат светлее и естественнее. «Простое среднее» усредняет числа кода. Смешение красок на палитре идёт по другим законам, поэтому настоящая краска может выйти темнее.</p>
+        <h3 style="margin-top:18px">Быстрые примеры</h3>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <div class="panel">
+        <div class="result" id="result"><b id="res-hex"></b><span id="res-name" class="small"></span></div>
+        <div class="bar" id="bar"></div>
+        <h3 style="margin-top:18px">Формула</h3>
+        <div class="formula" id="formula"></div>
+        <h3 style="margin-top:18px">Код итогового цвета</h3>
+        <div class="codes" id="codes"></div>
+        <div class="btn-row">
+          <button class="keycap sm" type="button" id="copy-css">Копировать CSS</button>
+          <button class="ghost-pill flat sm" type="button" id="copy-recipe">Копировать рецепт</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="../assets/color.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { parse, hex, mix, formats, nearestName } = Color;
+    const MAXC = 6;
+    let mode = "linear";
+    let items = [{ hex: "#ff2f3a", w: 50 }, { hex: "#ffb347", w: 50 }];
+    const PRESETS = [
+      ["Красный + синий", [["#ff0000", 50], ["#0000ff", 50]]],
+      ["Жёлтый + синий", [["#ffff00", 50], ["#0000ff", 50]]],
+      ["Красный + белый", [["#ff0000", 30], ["#ffffff", 70]]],
+      ["Тёплый закат", [["#ff2f3a", 40], ["#ff6b4a", 35], ["#ffb347", 25]]],
+      ["RGB поровну", [["#ff0000", 33.3], ["#00ff00", 33.3], ["#0000ff", 33.4]]],
+      ["Чёрный 10%", [["#1f3a93", 90], ["#000000", 10]]]
+    ];
+    const r1 = v => Math.round(v * 10) / 10;
+    const fmtP = v => String(r1(v)).replace(".", ",") + "%";
+
+    // Keep the total at 100%: when one weight changes, rescale the others proportionally.
+    function setWeight(i, v) {
+      v = Math.min(100, Math.max(0, v));
+      const others = items.filter((_, j) => j !== i);
+      const rest = others.reduce((s, x) => s + x.w, 0);
+      const left = 100 - v;
+      items.forEach((x, j) => {
+        if (j === i) x.w = v;
+        else x.w = rest > 0 ? x.w / rest * left : left / others.length;
+      });
+    }
+
+    function renderRows() {
+      $("#rows").innerHTML = items.map((x, i) => `
+        <div class="mix-row" data-i="${i}">
+          <input type="color" value="${x.hex}" data-k="pick" aria-label="Цвет ${i + 1}">
+          <input class="inp mono" value="${x.hex}" data-k="hex" aria-label="Код цвета ${i + 1}" spellcheck="false">
+          <input type="range" min="0" max="100" step=".1" value="${x.w}" data-k="w" aria-label="Доля цвета ${i + 1}">
+          <label class="pct"><input class="inp mono" type="number" min="0" max="100" step=".1" value="${r1(x.w)}" data-k="n" aria-label="Процент ${i + 1}">%</label>
+          <button class="icon-btn" type="button" data-k="del" aria-label="Убрать цвет" ${items.length <= 2 ? "disabled" : ""}>×</button>
+        </div>`).join("");
+      $("#add").disabled = items.length >= MAXC;
+    }
+
+    function syncNumbers(except) {
+      document.querySelectorAll(".mix-row").forEach(r => {
+        const x = items[+r.dataset.i];
+        if (except !== r) {
+          r.querySelector('[data-k="w"]').value = x.w;
+          r.querySelector('[data-k="n"]').value = r1(x.w);
+        } else {
+          if (document.activeElement !== r.querySelector('[data-k="n"]')) r.querySelector('[data-k="n"]').value = r1(x.w);
+          if (document.activeElement !== r.querySelector('[data-k="w"]')) r.querySelector('[data-k="w"]').value = x.w;
+        }
+      });
+    }
+
+    function renderResult() {
+      const parts = items.map(x => ({ c: parse(x.hex), w: x.w })).filter(p => p.c);
+      const c = mix(parts, mode);
+      const h = hex(c).toUpperCase();
+      const el = $("#result");
+      el.style.background = h; el.style.setProperty("--res", h);
+      el.style.color = Color.luminance(c) > .4 ? "#111214" : "#fff";
+      $("#res-hex").textContent = h;
+      $("#res-name").textContent = "≈ " + nearestName(c);
+      $("#bar").innerHTML = items.map(x => `<span style="width:${x.w}%;background:${x.hex}" title="${x.hex} ${fmtP(x.w)}"></span>`).join("");
+      $("#formula").innerHTML = items.map(x => `<i style="background:${x.hex}"></i>${fmtP(x.w)} ${x.hex.toUpperCase()}`).join(" + ")
+        + ` = <i style="background:${h}"></i><b>${h}</b>`;
+      $("#codes").innerHTML = formats(c).slice(0, 5).map(([k, v]) =>
+        `<div class="code-row"><b>${k}</b><code>${v}</code><button type="button" data-copy="${v}">Копировать</button></div>`).join("");
+      state.result = h;
+    }
+    const state = {};
+    const update = () => { renderResult(); };
+
+    $("#rows").addEventListener("input", e => {
+      const row = e.target.closest(".mix-row"); if (!row) return;
+      const i = +row.dataset.i, k = e.target.dataset.k, x = items[i];
+      if (k === "pick") { x.hex = e.target.value; row.querySelector('[data-k="hex"]').value = x.hex; }
+      if (k === "hex") { const c = parse(e.target.value); if (c) { x.hex = hex(c); row.querySelector('[data-k="pick"]').value = x.hex; } }
+      if (k === "w" || k === "n") { const v = parseFloat(e.target.value); if (!isNaN(v)) { setWeight(i, v); syncNumbers(row); } }
+      update();
+    });
+    $("#rows").addEventListener("click", e => {
+      const b = e.target.closest('[data-k="del"]'); if (!b) return;
+      const i = +b.closest(".mix-row").dataset.i;
+      const w = items[i].w; items.splice(i, 1);
+      const rest = items.reduce((s, x) => s + x.w, 0);
+      items.forEach(x => { x.w = rest ? x.w / rest * 100 : 100 / items.length; });
+      renderRows(); update();
+    });
+    $("#add").addEventListener("click", () => {
+      if (items.length >= MAXC) return;
+      const palette = ["#1f3a93", "#30d5c8", "#ffffff", "#000000", "#8b00ff", "#50c878"];
+      items.push({ hex: palette[items.length % palette.length], w: 0 });
+      setWeight(items.length - 1, 100 / items.length);
+      renderRows(); update();
+    });
+    $("#equal").addEventListener("click", () => { items.forEach(x => { x.w = 100 / items.length; }); renderRows(); update(); });
+    document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      update();
+    }));
+    $("#presets").innerHTML = PRESETS.map(([n, cs], i) =>
+      `<button class="ghost-pill flat sm" type="button" data-preset="${i}">${cs.map(([h]) => `<i style="background:${h}"></i>`).join("")}${n}</button>`).join("");
+    $("#presets").addEventListener("click", e => {
+      const b = e.target.closest("[data-preset]"); if (!b) return;
+      items = PRESETS[+b.dataset.preset][1].map(([h, w]) => ({ hex: h, w }));
+      renderRows(); update();
+    });
+    $("#copy-css").addEventListener("click", () => {
+      const css = items.length === 2 && mode === "srgb"
+        ? `color: color-mix(in srgb, ${items[0].hex} ${r1(items[0].w)}%, ${items[1].hex} ${r1(items[1].w)}%); /* = ${state.result} */`
+        : items.length === 2
+          ? `color: color-mix(in srgb-linear, ${items[0].hex} ${r1(items[0].w)}%, ${items[1].hex} ${r1(items[1].w)}%); /* = ${state.result} */`
+          : `color: ${state.result};`;
+      Site.copy(css, "CSS");
+    });
+    $("#copy-recipe").addEventListener("click", () => Site.copy(
+      items.map(x => `${fmtP(x.w)} ${x.hex.toUpperCase()}`).join(" + ") + ` = ${state.result}`, "рецепт"));
+
+    renderRows(); update();
+  }
+  </script>
+</body>
+</html>

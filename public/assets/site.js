@@ -1,0 +1,131 @@
+/* Rafael.tools: shared layout (nav, aurora, footer), tool registry and helpers.
+   Load it at the end of <body> on every page: <script src="../assets/site.js"></script> */
+(function () {
+  "use strict";
+
+  // Site root, worked out from this script's URL, so links work at a domain root
+  // and under a GitHub Pages project path like /Rafael.tools/.
+  const ROOT = document.currentScript.src.replace(/assets\/site\.js(\?.*)?$/, "");
+
+  const ICONS = {
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3"/>',
+    car: '<path d="M3 15.5V13l2-5.2A2 2 0 0 1 6.9 6.5h10.2a2 2 0 0 1 1.9 1.3L21 13v2.5a1 1 0 0 1-1 1h-1"/><path d="M5 16.5H4a1 1 0 0 1-1-1"/><path d="M3.5 12h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M9.3 16.5h5.4"/>',
+    book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 10.5h6"/>',
+    tire: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+    plate: '<rect x="2.5" y="7" width="19" height="10" rx="1.6"/><path d="M6 12h6M14.5 10v4M17.5 10v4"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    drop: '<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+    mix: '<circle cx="9" cy="9.5" r="5.5"/><circle cx="15" cy="9.5" r="5.5"/><circle cx="12" cy="14.5" r="5.5"/>',
+    morse: '<circle cx="5" cy="12" r="1.6"/><path d="M9.5 12h5"/><circle cx="19" cy="12" r="1.6"/>',
+    pen: '<path d="M4 20c3-1 5-4 7-7l5-5a2.1 2.1 0 0 1 3 3l-5 5c-3 2-6 4-7 7z"/><path d="M14 7l3 3"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  };
+  const icon = (name, cls = "") =>
+    `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+
+  const CATS = [
+    { id: "auto", title: "Авто" },
+    { id: "tech", title: "Техника" },
+    { id: "color", title: "Цвет" },
+    { id: "text", title: "Текст" }
+  ];
+
+  const TOOLS = [
+    { id: "cars", cat: "auto", icon: "car", title: "Сравнение машин", desc: "До 4 автомобилей бок о бок: мощность, разгон, расход, размеры. Лучшее значение в каждой строке подсвечено.", keys: "авто машина сравнить cars" },
+    { id: "car-brands", cat: "auto", icon: "book", title: "История автомарок", desc: "Год основания, страна, основатели и главные вехи 44 марок. Поиск, фильтр по странам и лента времени.", keys: "марка бренд история brand" },
+    { id: "tires", cat: "auto", icon: "tire", title: "Расшифровка шин", desc: "Код вроде 225/45 R17 94W: размеры, индекс нагрузки и скорости, дата выпуска и сравнение двух размеров.", keys: "шина колесо индекс скорости нагрузки dot tire" },
+    { id: "plates", cat: "auto", icon: "plate", title: "Номера: регионы и страны", desc: "Коды регионов России, области Украины и международные коды стран. Можно нарисовать номер.", keys: "номер регион код страна plate" },
+    { id: "car-sales", cat: "auto", icon: "chart", title: "Продажи автомобилей", desc: "Продажи новых машин по странам и годам, рост и падение. Свои месячные данные можно вставить из таблицы.", keys: "продажи статистика рынок sales" },
+    { id: "phones", cat: "tech", icon: "phone", title: "Сравнение телефонов", desc: "17 смартфонов 2025 года: экран, камеры, батарея, цена. Как сравнение машин, только для телефонов.", keys: "телефон смартфон iphone android phone" },
+    { id: "color", cat: "color", icon: "drop", title: "Коды цвета", desc: "HEX, RGB, HSL, HSV, CMYK одного цвета, оттенки от светлого к тёмному, гармонии и контраст для текста.", keys: "цвет код hex rgb hsl cmyk оттенок color" },
+    { id: "mix", cat: "color", icon: "mix", title: "Смешивание цветов", desc: "Смешайте до 6 цветов в процентах и получите итоговый цвет с кодом HEX, RGB, HSL и CMYK.", keys: "смешать палитра процент mix" },
+    { id: "morse", cat: "text", icon: "morse", title: "Азбука Морзе", desc: "Перевод текста в Морзе и обратно, русский и латинский алфавит, воспроизведение звуком и светом.", keys: "морзе азбука код сигнал morse" },
+    { id: "signature", cat: "text", icon: "pen", title: "Генератор подписи", desc: "Ваша подпись в 16 рукописных шрифтах, с кириллицей. Цвет, наклон, росчерк и скачивание PNG.", keys: "подпись шрифт автограф signature font" }
+  ];
+
+  const url = path => ROOT + path;
+  const here = location.pathname.replace(/index\.html$/, "");
+  const current = TOOLS.find(t => here.endsWith("/" + t.id + "/"));
+
+  // ---------- helpers ----------
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Russian plural: plural(5, ["машина","машины","машин"]) -> "машин"
+  const plural = (n, f) => {
+    const a = Math.abs(n) % 100, b = a % 10;
+    return f[a > 10 && a < 20 ? 2 : b > 1 && b < 5 ? 1 : b === 1 ? 0 : 2];
+  };
+  const fmtNum = (n, d = 0) => Number(n).toLocaleString("ru-RU", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+
+  let toastTimer;
+  function toast(msg) {
+    let el = document.querySelector(".toast");
+    if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+  async function copy(text, label) {
+    try { await navigator.clipboard.writeText(text); toast(`Скопировано${label ? ": " + label : ""}`); }
+    catch {
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("Скопировано"); } catch { toast("Не удалось скопировать"); }
+      ta.remove();
+    }
+  }
+  // Any element with data-copy="text" copies on click.
+  document.addEventListener("click", e => {
+    const c = e.target.closest("[data-copy]");
+    if (c) copy(c.dataset.copy, c.dataset.copyLabel || c.dataset.copy);
+  });
+
+  // ---------- nav ----------
+  function renderNav() {
+    const host = document.querySelector("[data-site-nav]");
+    if (!host) return;
+    const links = CATS.map(c => `<a href="${url("")}#${c.id}">${c.title}</a>`).join("");
+    host.outerHTML = `
+    <header class="nav-wrap">
+      <nav class="pill-nav" aria-label="Главное меню">
+        <a class="logo" href="${url("")}"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lg-warm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff6b4a"/><stop offset="1" stop-color="#ff2f3a"/></linearGradient></defs><path d="M12 1.5 22.5 12 12 22.5 1.5 12z" fill="url(#lg-warm)"/><path d="M12 6.5 17.5 12 12 17.5 6.5 12z" fill="#07080a" opacity=".55"/></svg><span>Rafael<span class="logo-dim">.tools</span></span></a>
+        <div class="nav-links">${links}</div>
+        <div class="nav-right">
+          ${current ? `<span class="nav-here">${icon(current.icon)}${esc(current.title)}</span>` : ""}
+          <a class="nav-cta" href="${url("")}#tools">${icon("search")}Все инструменты</a>
+        </div>
+      </nav>
+    </header>`;
+  }
+
+  // ---------- aurora ----------
+  function renderAurora() {
+    document.querySelectorAll(".aurora:empty").forEach(a => {
+      a.setAttribute("aria-hidden", "true");
+      a.innerHTML = `
+        <span class="blade b1"></span><span class="blade b2"></span><span class="blade b3"></span>
+        <span class="blade b4"></span><span class="blade b5"></span><span class="scrim"></span>
+        <svg class="grain" xmlns="http://www.w3.org/2000/svg"><filter id="grain-f"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#grain-f)"/></svg>
+        <span class="vignette"></span>`;
+    });
+  }
+
+  // ---------- footer ----------
+  function renderFooter() {
+    const host = document.querySelector("[data-site-footer]");
+    if (!host) return;
+    const cols = CATS.map(c => `<div><h4>${c.title}</h4>${TOOLS.filter(t => t.cat === c.id)
+      .map(t => `<a href="${url(t.id + "/")}">${esc(t.title)}</a>`).join("")}</div>`).join("");
+    host.outerHTML = `<footer class="site-foot"><div class="wrap foot-inner">
+      <div class="foot-brand"><a class="logo" href="${url("")}"><span>Rafael<span class="logo-dim">.tools</span></span></a>
+      <p>Бесплатные инструменты, которые работают прямо в браузере. Ничего не отправляется на сервер.</p></div>
+      <div class="foot-cols">${cols}</div></div></footer>`;
+  }
+
+  renderNav();
+  renderAurora();
+  renderFooter();
+
+  window.Site = { ROOT, TOOLS, CATS, url, icon, esc, plural, fmtNum, toast, copy, current };
+})();

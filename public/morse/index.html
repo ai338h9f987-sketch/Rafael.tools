@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Азбука Морзе · Rafael.tools</title>
+  <meta name="claude:search" content="Переводчик азбуки Морзе: текст в точки и тире и обратно, русский и латинский алфавит, цифры и знаки. Можно проиграть сигнал звуком и вспышками с настройкой скорости и тона; ниже таблица всех кодов. Тёмная страница с тёплым сиянием.">
+  <meta name="description" content="Переводчик азбуки Морзе: русский и латинский алфавит, звук и световой сигнал, таблица кодов.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .lamp { width: 64px; height: 64px; border-radius: 50%; flex: none; background: #1a1b1f; border: 1px solid var(--line-2); transition: background .03s, box-shadow .03s; }
+    .lamp.on { background: radial-gradient(circle at 40% 35%, #fff3e0, var(--amber) 40%, var(--crimson)); box-shadow: 0 0 40px 8px rgba(255,107,74,.55); }
+    .morse-out { min-height: 120px; font-family: var(--mono); font-size: 20px; line-height: 1.7; letter-spacing: .06em; overflow-wrap: anywhere; padding: 14px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+    .morse-out .cur { color: var(--amber); text-shadow: 0 0 12px rgba(255,107,74,.6); }
+    .ref { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+    .ref button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--white); cursor: pointer; font: 600 16px var(--sans); }
+    .ref button span { font-family: var(--mono); font-size: 15px; color: var(--amber); font-weight: 500; letter-spacing: .08em; }
+    .ref button:hover { border-color: rgba(255,107,74,.45); }
+    .ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 22px; align-items: end; }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Текст</span></span>
+      <h1 class="page-title">Азбука <span class="warm-word">Морзе</span></h1>
+      <p class="page-sub">Пишите текст, чтобы получить точки и тире, или вставьте код Морзе, чтобы прочитать его. Сигнал можно проиграть звуком и светом.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="row two">
+      <div class="panel">
+        <div class="inline" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Ввод</h2>
+          <div class="seg" role="group" aria-label="Направление">
+            <button type="button" data-mode="auto" aria-pressed="true">Авто</button>
+            <button type="button" data-mode="enc" aria-pressed="false">Текст → Морзе</button>
+            <button type="button" data-mode="dec" aria-pressed="false">Морзе → текст</button>
+          </div>
+        </div>
+        <textarea class="ta" id="src" aria-label="Текст или код Морзе">SOS. Привет, мир!</textarea>
+        <div class="inline small muted" style="margin-top:10px" id="dec-alpha-row">
+          Алфавит для расшифровки:
+          <div class="seg" role="group" aria-label="Алфавит">
+            <button type="button" data-alpha="ru" aria-pressed="true">Русский</button>
+            <button type="button" data-alpha="lat" aria-pressed="false">Латиница</button>
+          </div>
+        </div>
+        <p class="note">Разделяйте буквы пробелом, а слова знаком / . Вместо точки и тире можно вводить «·», «•», «_» и «—».</p>
+      </div>
+
+      <div class="panel">
+        <div class="inline" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0" id="out-title">Морзе</h2>
+          <button class="ghost-pill sm" type="button" id="copy">Копировать</button>
+        </div>
+        <div class="morse-out" id="out" aria-live="polite"></div>
+        <p class="note" id="unknown"></p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Проиграть сигнал</h2>
+      <div class="inline" style="gap:22px;align-items:center">
+        <div class="lamp" id="lamp" aria-hidden="true"></div>
+        <div class="btn-row" style="margin:0">
+          <button class="keycap" type="button" id="play">▶ Проиграть</button>
+          <button class="ghost-pill flat" type="button" id="stop">■ Стоп</button>
+        </div>
+      </div>
+      <div class="ctl" style="margin-top:18px">
+        <label><span class="field-label">Скорость: <b id="wpm-v">18</b> слов/мин</span><input type="range" id="wpm" min="5" max="40" value="18"></label>
+        <label><span class="field-label">Тон: <b id="hz-v">640</b> Гц</span><input type="range" id="hz" min="300" max="1000" step="10" value="640"></label>
+        <label><span class="field-label">Громкость: <b id="vol-v">60</b>%</span><input type="range" id="vol" min="0" max="100" value="60"></label>
+        <label class="switch"><input type="checkbox" id="sound" checked><span></span>Звук</label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="inline" style="justify-content:space-between;margin-bottom:14px">
+        <h2 style="margin:0">Таблица кодов</h2>
+        <div class="seg" role="group" aria-label="Таблица">
+          <button type="button" data-ref="ru" aria-pressed="true">Русский</button>
+          <button type="button" data-ref="lat" aria-pressed="false">Латиница</button>
+          <button type="button" data-ref="sym" aria-pressed="false">Цифры и знаки</button>
+        </div>
+      </div>
+      <div class="ref" id="ref"></div>
+      <p class="note">Нажмите на знак, чтобы услышать его. Одна точка — единица времени, тире — три, пауза между буквами — три, между словами — семь.</p>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const LAT = { A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--.." };
+    const RU = { "А":".-","Б":"-...","В":".--","Г":"--.","Д":"-..","Е":".","Ж":"...-","З":"--..","И":"..","Й":".---","К":"-.-","Л":".-..","М":"--","Н":"-.","О":"---","П":".--.","Р":".-.","С":"...","Т":"-","У":"..-","Ф":"..-.","Х":"....","Ц":"-.-.","Ч":"---.","Ш":"----","Щ":"--.-","Ъ":"--.--","Ы":"-.--","Ь":"-..-","Э":"..-..","Ю":"..--","Я":".-.-" };
+    const SYM = { "0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----.",
+      ".":".-.-.-",",":"--..--","?":"..--..","'":".----.","!":"-.-.--","/":"-..-.","(":"-.--.",")":"-.--.-","&":".-...",":":"---...",";":"-.-.-.","=":"-...-","+":".-.-.","-":"-....-","_":"..--.-","\"":".-..-.","$":"...-..-","@":".--.-." };
+    const ENC = { ...LAT, ...RU, ...SYM, "Ё": RU["Е"] };
+    const invert = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
+    const DEC = { ru: { ...invert(SYM), ...invert(RU) }, lat: { ...invert(SYM), ...invert(LAT) } };
+
+    let mode = "auto", alpha = "ru";
+    const isMorse = t => /^[\s.\-·•_—–/|]+$/.test(t) && /[.\-·•_—–]/.test(t);
+    const norm = t => t.replace(/[·•]/g, ".").replace(/[_—–]/g, "-").replace(/\|/g, "/");
+
+    function encode(text) {
+      const bad = new Set();
+      const words = text.toUpperCase().trim().split(/\s+/).filter(Boolean).map(w =>
+        [...w].map(ch => ENC[ch] || (bad.add(ch), null)).filter(Boolean).join(" "));
+      return { out: words.filter(Boolean).join(" / "), bad };
+    }
+    function decode(code) {
+      const bad = new Set();
+      const out = norm(code).trim().split(/\s*\/\s*|\s{3,}/).map(w =>
+        w.split(/\s+/).filter(Boolean).map(c => DEC[alpha][c] || (bad.add(c), "�")).join("")).join(" ");
+      return { out, bad };
+    }
+
+    let lastMorse = "";
+    function run() {
+      const t = $("#src").value;
+      const dec = mode === "dec" || (mode === "auto" && isMorse(t));
+      const r = dec ? decode(t) : encode(t);
+      $("#out-title").textContent = dec ? "Текст" : "Морзе";
+      $("#out").textContent = r.out;
+      $("#dec-alpha-row").style.opacity = dec ? 1 : .45;
+      $("#unknown").textContent = r.bad.size ? `Не распознано: ${[...r.bad].join("  ")}` : "";
+      lastMorse = dec ? norm(t).trim() : r.out;
+    }
+
+    // ---- sound + light ----
+    let ctx, timers = [], nodes = [];
+    function stop() {
+      timers.forEach(clearTimeout); timers = [];
+      nodes.forEach(n => { try { n.stop(); } catch {} }); nodes = [];
+      $("#lamp").classList.remove("on");
+      if (!$("#out").dataset.plain) return;
+      $("#out").textContent = $("#out").dataset.plain; delete $("#out").dataset.plain;
+    }
+    function play(morse, highlightOut) {
+      stop();
+      if (!morse) return;
+      const unit = 1.2 / +$("#wpm").value;              // seconds per dot
+      const useSound = $("#sound").checked;
+      if (useSound) {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === "suspended") ctx.resume();
+      }
+      const t0 = (useSound ? ctx.currentTime : 0) + .08;
+      let t = 0;
+      const events = [];
+      const chars = [...morse];
+      chars.forEach((c, i) => {
+        if (c === "." || c === "-") {
+          const d = (c === "." ? 1 : 3) * unit;
+          events.push([t, d, i]);
+          t += d + unit;
+        } else if (c === " ") t += 2 * unit;
+        else if (c === "/") t += 2 * unit;
+      });
+      const vol = +$("#vol").value / 100 * .35;
+      const out = $("#out");
+      if (highlightOut) out.dataset.plain = out.textContent;
+      for (const [start, dur, idx] of events) {
+        if (useSound) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.frequency.value = +$("#hz").value; osc.type = "sine";
+          g.gain.setValueAtTime(0, t0 + start);
+          g.gain.linearRampToValueAtTime(vol, t0 + start + .005);
+          g.gain.setValueAtTime(vol, t0 + start + dur - .005);
+          g.gain.linearRampToValueAtTime(0, t0 + start + dur);
+          osc.connect(g).connect(ctx.destination);
+          osc.start(t0 + start); osc.stop(t0 + start + dur + .01);
+          nodes.push(osc);
+        }
+        timers.push(setTimeout(() => {
+          $("#lamp").classList.add("on");
+          if (highlightOut) out.innerHTML = Site.esc(morse.slice(0, idx)) + `<span class="cur">${morse[idx]}</span>` + Site.esc(morse.slice(idx + 1));
+        }, (start + .08) * 1000));
+        timers.push(setTimeout(() => $("#lamp").classList.remove("on"), (start + dur + .08) * 1000));
+      }
+      timers.push(setTimeout(stop, (t + .3) * 1000));
+    }
+
+    // ---- reference ----
+    let refSet = "ru";
+    function renderRef() {
+      const set = refSet === "ru" ? RU : refSet === "lat" ? LAT : SYM;
+      $("#ref").innerHTML = Object.entries(set).map(([k, v]) =>
+        `<button type="button" data-code="${v}" aria-label="${k}: ${v}">${Site.esc(k)}<span>${v.replace(/\./g, "·").replace(/-/g, "–")}</span></button>`).join("");
+    }
+
+    const press = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === val));
+    document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; press("[data-mode]", "mode", mode); run(); }));
+    document.querySelectorAll("[data-alpha]").forEach(b => b.addEventListener("click", () => { alpha = b.dataset.alpha; press("[data-alpha]", "alpha", alpha); run(); }));
+    document.querySelectorAll("[data-ref]").forEach(b => b.addEventListener("click", () => { refSet = b.dataset.ref; press("[data-ref]", "ref", refSet); renderRef(); }));
+    $("#ref").addEventListener("click", e => { const b = e.target.closest("[data-code]"); if (b) play(b.dataset.code, false); });
+    $("#src").addEventListener("input", () => { stop(); run(); });
+    $("#copy").addEventListener("click", () => Site.copy($("#out").dataset.plain || $("#out").textContent, "результат"));
+    $("#play").addEventListener("click", () => {
+      const showsMorse = $("#out-title").textContent === "Морзе";
+      play(lastMorse, showsMorse);
+    });
+    $("#stop").addEventListener("click", stop);
+    [["wpm", "wpm-v"], ["hz", "hz-v"], ["vol", "vol-v"]].forEach(([i, o]) => $("#" + i).addEventListener("input", e => { $("#" + o).textContent = e.target.value; }));
+
+    renderRef();
+    run();
+  }
+  </script>
+</body>
+</html>
