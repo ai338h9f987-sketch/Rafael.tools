@@ -581,3 +581,8 @@ main, .site-foot { position: relative; z-index: 2; }
 .site-foot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
   background: linear-gradient(90deg, rgba(255,179,71,0), rgba(255,107,74,.55) 30%, #ff2f3a 50%, rgba(255,107,74,.55) 70%, rgba(255,179,71,0)); }
 @media (max-width: 760px) { .ambient .blade { opacity: .32; } }
+
+/* Ungrouped: one flat list of tools in the footer, no category links in the nav */
+.foot-cols { grid-template-columns: repeat(3, minmax(150px, auto)); gap: 2px 32px; align-content: start; }
+.nav-right { margin-left: auto; }
+@media (max-width: 860px) { .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -57,17 +57,15 @@
   <script>
   {
     const $ = s => document.querySelector(s);
-    const { TOOLS, CATS, url, icon, esc, plural } = Site;
+    const { TOOLS, url, icon, esc, plural } = Site;
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     const KEY = isMac ? "⌘K" : "Ctrl K", MOD = isMac ? "⌘" : "Ctrl";
     document.querySelectorAll("[data-key-hint]").forEach(k => (k.textContent = KEY));
     $("#eyebrow-count").textContent = `${TOOLS.length} ${plural(TOOLS.length, ["инструмент", "инструмента", "инструментов"])}`;
 
-    $("#cats").innerHTML = CATS.map(c => {
-      const ts = TOOLS.filter(t => t.cat === c.id);
-      return `<section class="cat-block" id="${c.id}">
-        <h2 class="section-title">${c.title} <small>${ts.length}</small></h2>
-        <div class="tool-grid">${ts.map(t => `
+    $("#cats").innerHTML = `<section class="cat-block">
+        <h2 class="section-title">Все инструменты <small>${TOOLS.length}</small></h2>
+        <div class="tool-grid">${TOOLS.map(t => `
           <a class="tool-card" href="${url(t.id + "/")}">
             <span class="tc-ico">${icon(t.icon)}</span>
             <h3>${esc(t.title)}</h3>
@@ -75,14 +73,12 @@
             <span class="tc-go">Открыть ${icon("arrow")}</span>
           </a>`).join("")}</div>
       </section>`;
-    }).join("");
 
     // ---- tool finder in the command bar ----
     let q = $("#cmd-q").value, active = 0, results = [];
-    const catName = id => CATS.find(c => c.id === id).title;
     function render() {
       const t = q.trim().toLowerCase();
-      results = TOOLS.filter(x => !t || t.split(/\s+/).every(w => `${x.title} ${x.desc} ${x.keys} ${catName(x.cat)}`.toLowerCase().includes(w))).slice(0, 4);
+      results = TOOLS.filter(x => !t || t.split(/\s+/).every(w => `${x.title} ${x.desc} ${x.keys}`.toLowerCase().includes(w))).slice(0, 4);
       active = Math.min(active, Math.max(0, results.length - 1));
       $("#cmd-mirror").textContent = q;
       $(".field").classList.toggle("empty", !q);
@@ -90,7 +86,7 @@
         <li class="cmd-row ${i === active ? "active" : ""}" role="option" id="opt-${i}" aria-selected="${i === active}" data-i="${i}">
           <span class="ico">${icon(x.icon)}</span>
           <span class="label">${esc(x.title)}</span>
-          <span class="arg">${esc(catName(x.cat).toLowerCase())} · ${esc(x.id)}/</span>
+          <span class="arg">${esc(x.id)}/</span>
           <span class="shortcut">${(i === active ? ["↵"] : [MOD, String(i + 1)]).map(k => `<kbd>${k}</kbd>`).join("")}</span>
         </li>`).join("") : `<li class="cmd-empty">Ничего не нашлось по «${esc(q)}». Попробуйте: машина, цвет, шина, подпись.</li>`;
       $("#cmd-q").setAttribute("aria-activedescendant", `opt-${active}`);
