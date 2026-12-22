@@ -145,7 +145,6 @@ window.CARS = [
     items: A,
     noun: ["машина", "машины", "машин"],
     icon: "car",
-    searchPlaceholder: "Марка, модель или кузов…",
     caption: key => `${A.length} моделей · ${new Set(A.map(p => p.brand)).size} марок · ${key} — поиск`,
     presets: {
       people: ["lada-granta", "lada-vesta", "kia-rio", "vw-polo"],

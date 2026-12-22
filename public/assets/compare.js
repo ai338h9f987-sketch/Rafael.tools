@@ -195,7 +195,7 @@
   // ---- filters UI ----
   function buildFilters() {
     const f = $("#filters");
-    let html = `<input id="search" type="search" placeholder="${C.searchPlaceholder}" aria-label="Поиск">`;
+    let html = `<input id="search" type="search" aria-label="Поиск">`;
     for (const s of C.selects || []) {
       const opts = [...new Set(ITEMS.map(s.get))].sort((a, b) => String(a).localeCompare(String(b), "ru"));
       html += `<select data-filter="${s.id}" aria-label="${s.all}"><option value="">${s.all}</option>${opts.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
