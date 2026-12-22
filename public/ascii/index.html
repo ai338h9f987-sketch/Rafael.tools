@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Картинка в символы (ASCII) · Rafael.tools</title>
+  <meta name="description" content="Загрузите картинку, и она нарисуется в терминале символами . , : ; / ? > < # @. Три уровня качества, цвета, скачивание TXT и PNG.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .drop { display: grid; place-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 1.5px dashed rgba(255,255,255,.16); border-radius: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+    .drop:hover, .drop.over { border-color: rgba(255,107,74,.7); background: rgba(255,107,74,.06); }
+    .drop b { font-size: 15px; } .drop span { color: var(--muted); font-size: 13px; }
+    .drop img { max-width: 100%; max-height: 140px; border-radius: 8px; display: none; }
+    .drop.has img { display: block; }
+    .quality { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .quality button { text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.025); color: var(--white); cursor: pointer; font-family: var(--sans); }
+    .quality button b { display: block; font-size: 15px; font-weight: 600; }
+    .quality button small { color: var(--muted); font-size: 12px; }
+    .quality button[aria-pressed="true"] { border-color: rgba(255,107,74,.75); background: linear-gradient(180deg, rgba(255,107,74,.14), rgba(255,47,58,.05)); box-shadow: 0 0 0 1px rgba(255,107,74,.35), 0 10px 30px -14px rgba(255,47,58,.6); }
+    .ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; align-items: end; margin-top: 16px; }
+
+    .term { margin-top: 18px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); background: #050607; box-shadow: 0 30px 80px -30px rgba(255,47,58,.45), inset 0 1px 0 rgba(255,255,255,.05); }
+    .term-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #111215; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .term-bar i { width: 12px; height: 12px; border-radius: 50%; background: #2a2b30; }
+    .term-bar i:nth-child(1) { background: #ff5f57; } .term-bar i:nth-child(2) { background: #febc2e; } .term-bar i:nth-child(3) { background: #28c840; }
+    .term-bar span { margin-left: 10px; font: 500 12.5px var(--mono); color: var(--muted); }
+    .term-body { padding: 14px 16px 16px; overflow-x: auto; }
+    .term-line { font: 13px/1.5 var(--mono); color: #c9cacd; white-space: pre-wrap; word-break: break-all; }
+    .term-line .pr { color: #ffb347; } .term-line .path { color: #ff6b4a; }
+    #art { margin: 8px 0; font-family: "JetBrains Mono", ui-monospace, monospace; line-height: 1; letter-spacing: 0; white-space: pre; font-weight: 500; }
+    .cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -2px; background: #ffb347; animation: blink 1.05s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (max-width: 600px) { .quality { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Картинка в <span class="warm-word">символы</span></h1>
+      <p class="page-sub">Загрузите картинку, и она нарисуется в терминале знаками <span class="mono">. , : ; / ? &gt; &lt; # @</span>. Выберите качество, цвет и скачайте результат текстом или картинкой.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel">
+      <div class="row two" style="align-items:start">
+        <div>
+          <label class="drop" id="drop" tabindex="0">
+            <input type="file" id="file" accept="image/*" hidden>
+            <img id="thumb" alt="Загруженная картинка">
+            <b id="drop-title">Выберите картинку или перетащите её сюда</b>
+            <span>JPG, PNG, WebP, GIF. Можно вставить из буфера: Ctrl+V. Картинка не покидает ваш браузер.</span>
+          </label>
+        </div>
+        <div>
+          <div class="field-label">Качество</div>
+          <div class="quality" id="quality" role="group" aria-label="Качество">
+            <button type="button" data-q="simple" aria-pressed="false"><b>Простое</b><small>60 знаков в строке, 10 символов</small></button>
+            <button type="button" data-q="medium" aria-pressed="true"><b>Среднее</b><small>110 знаков, 20 символов</small></button>
+            <button type="button" data-q="best" aria-pressed="false"><b>Очень хорошее</b><small>180 знаков, 70 символов</small></button>
+          </div>
+          <div class="ctl">
+            <label><span class="field-label">Цвет</span>
+              <select class="sel" id="color">
+                <option value="green">Зелёный терминал</option>
+                <option value="white">Белый</option>
+                <option value="warm">Тёплый</option>
+                <option value="image">Цвета картинки</option>
+              </select></label>
+            <label class="switch"><input type="checkbox" id="invert"><span></span>Инвертировать</label>
+            <label><span class="field-label">Яркость: <b id="br-v">0</b></span><input type="range" id="br" min="-50" max="50" value="0"></label>
+            <label><span class="field-label">Контраст: <b id="ct-v">20</b></span><input type="range" id="ct" min="-50" max="100" value="20"></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="term" id="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>rafael@tools: ~</span></div>
+      <div class="term-body" id="term-body">
+        <div class="term-line" id="cmd"></div>
+        <pre id="art" aria-label="Картинка из символов"></pre>
+        <div class="term-line" id="done"></div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="justify-content:center;margin-top:18px">
+      <button class="keycap" type="button" id="copy">Копировать текст</button>
+      <button class="ghost-pill" type="button" id="dl-txt">Скачать TXT</button>
+      <button class="ghost-pill" type="button" id="dl-png">Скачать PNG</button>
+      <button class="ghost-pill" type="button" id="replay">Нарисовать заново</button>
+    </div>
+    <p class="note" style="text-align:center">Светлые места картинки рисуются плотными знаками (# @), тёмные — редкими (. ,). Для светлого фона включите «Инвертировать». Лучше всего получаются контрастные картинки и портреты на простом фоне.</p>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    // Character ramps from sparse to dense.
+    const Q = {
+      simple: { cols: 60, label: "simple", ramp: " .:-=+*#%@" },
+      medium: { cols: 110, label: "medium", ramp: " .,:;~-+=<>?/|(*#%&@" },
+      best: { cols: 180, label: "best", ramp: " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$" }
+    };
+    const COLORS = { green: "#39ff7a", white: "#f2f2f2", warm: "#ffb347" };
+    let quality = "medium", img = null, fileName = "demo.png", grid = null, anim = 0;
+
+    // ---- demo picture so the terminal is never empty ----
+    function demo() {
+      const c = document.createElement("canvas"); c.width = 640; c.height = 420; const g = c.getContext("2d");
+      g.fillStyle = "#000"; g.fillRect(0, 0, 640, 420);
+      const sun = g.createRadialGradient(250, 170, 10, 320, 210, 190);
+      sun.addColorStop(0, "#fff7e6"); sun.addColorStop(.35, "#ffb347"); sun.addColorStop(.7, "#ff2f3a"); sun.addColorStop(1, "#200");
+      g.fillStyle = sun; g.beginPath(); g.arc(320, 210, 165, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#000"; for (let i = 0; i < 6; i++) g.fillRect(140, 250 + i * 22, 360, 4 + i * 2);
+      g.fillStyle = "#fff"; g.font = "bold 64px Inter, sans-serif"; g.textAlign = "center"; g.fillText("Rafael.tools", 320, 405);
+      const im = new Image(); im.src = c.toDataURL(); return im;
+    }
+
+    // ---- convert ----
+    function convert() {
+      if (!img || !img.naturalWidth) return;
+      const q = Q[quality], cols = q.cols;
+      const rows = Math.max(1, Math.round(cols * (img.naturalHeight / img.naturalWidth) * 0.6));
+      const c = document.createElement("canvas"); c.width = cols; c.height = rows;
+      const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high";
+      g.fillStyle = "#000"; g.fillRect(0, 0, cols, rows);
+      g.drawImage(img, 0, 0, cols, rows);
+      const d = g.getImageData(0, 0, cols, rows).data;
+      const br = +$("#br").value / 100, ctf = 1 + +$("#ct").value / 50, inv = $("#invert").checked, ramp = q.ramp, n = ramp.length - 1;
+      grid = { cols, rows, chars: [], rgb: [] };
+      for (let y = 0; y < rows; y++) {
+        let line = ""; const col = [];
+        for (let x = 0; x < cols; x++) {
+          const i = (y * cols + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
+          let v = (0.2126 * r + 0.7152 * gg + 0.0722 * b) / 255;
+          v = Math.min(1, Math.max(0, (v - .5) * ctf + .5 + br));
+          if (inv) v = 1 - v;
+          line += ramp[Math.round(v * n)];
+          col.push([r, gg, b]);
+        }
+        grid.chars.push(line); grid.rgb.push(col);
+      }
+      render(true);
+    }
+
+    const escHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function rowHtml(y) {
+      const line = grid.chars[y];
+      if ($("#color").value !== "image") return escHtml(line);
+      // Group neighbouring characters of similar colour into one span.
+      let out = "", run = "", key = "";
+      for (let x = 0; x < line.length; x++) {
+        const [r, g, b] = grid.rgb[y][x], k = `${r >> 3 << 3},${g >> 3 << 3},${b >> 3 << 3}`;
+        if (k !== key && run) { out += `<span style="color:rgb(${key})">${escHtml(run)}</span>`; run = ""; }
+        key = k; run += line[x];
+      }
+      return out + (run ? `<span style="color:rgb(${key})">${escHtml(run)}</span>` : "");
+    }
+
+    function fit() {
+      if (!grid) return;
+      const avail = $("#term-body").clientWidth - 32;
+      // Fit the width, and keep tall pictures within about one screen height.
+      const maxH = Math.max(320, innerHeight * 0.85);
+      const fs = Math.max(3, Math.min(14, avail / (grid.cols * 0.6), maxH / grid.rows));
+      $("#art").style.fontSize = fs.toFixed(2) + "px";
+    }
+
+    function render(animate) {
+      cancelAnimationFrame(anim);
+      const art = $("#art"), mode = $("#color").value;
+      art.style.color = COLORS[mode] || "#e6e6e6";
+      art.style.textShadow = mode === "image" ? "none" : `0 0 6px ${COLORS[mode]}55`;
+      $("#cmd").innerHTML = `<span class="pr">$</span> ascii-art <span class="path">${Site.esc(fileName)}</span> --quality=${Q[quality].label} --cols=${grid.cols}${$("#invert").checked ? " --invert" : ""}`;
+      $("#done").innerHTML = "";
+      fit();
+      const html = Array.from({ length: grid.rows }, (_, y) => rowHtml(y));
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const finish = () => { art.innerHTML = html.join("\n"); $("#done").innerHTML = `<span class="pr">$</span> <i class="cursor"></i>`; };
+      if (!animate || reduce) return finish();
+      // Print the picture line by line, like terminal output (about one second in total).
+      let y = 0; const step = Math.max(1, Math.ceil(grid.rows / 60));
+      art.innerHTML = "";
+      const tick = () => {
+        const next = Math.min(grid.rows, y + step);
+        art.insertAdjacentHTML("beforeend", (y ? "\n" : "") + html.slice(y, next).join("\n"));
+        y = next;
+        if (y < grid.rows) anim = requestAnimationFrame(tick); else finish();
+      };
+      anim = requestAnimationFrame(tick);
+    }
+
+    // ---- input ----
+    function load(file) {
+      if (!file || !file.type.startsWith("image/")) { Site.toast("Это не картинка"); return; }
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { img = im; fileName = file.name || "image.png"; $("#thumb").src = url; $("#drop").classList.add("has"); $("#drop-title").textContent = "Выбрать другую картинку"; convert(); };
+      im.onerror = () => Site.toast("Не удалось открыть картинку");
+      im.src = url;
+    }
+    $("#file").addEventListener("change", e => load(e.target.files[0]));
+    const drop = $("#drop");
+    drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } });
+    ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", e => load(e.dataTransfer.files[0]));
+    addEventListener("paste", e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/")); if (f) load(f); });
+
+    $("#quality").addEventListener("click", e => {
+      const b = e.target.closest("[data-q]"); if (!b) return;
+      quality = b.dataset.q;
+      document.querySelectorAll("#quality [data-q]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      convert();
+    });
+    let slider;
+    [["br", "br-v"], ["ct", "ct-v"]].forEach(([i, o]) => $("#" + i).addEventListener("input", e => {
+      $("#" + o).textContent = e.target.value; clearTimeout(slider); slider = setTimeout(convert, 60);
+    }));
+    $("#invert").addEventListener("change", convert);
+    $("#color").addEventListener("change", () => grid && render(false));
+    $("#replay").addEventListener("click", () => grid && render(true));
+    addEventListener("resize", fit);
+
+    // ---- output ----
+    const text = () => grid ? grid.chars.map(l => l.replace(/\s+$/, "")).join("\n") : "";
+    const base = () => "ascii-" + fileName.replace(/\.[^.]+$/, "").replace(/[^\wа-яё-]+/gi, "_").slice(0, 40);
+    function save(blob, name) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    $("#copy").addEventListener("click", () => Site.copy(text(), "текст"));
+    $("#dl-txt").addEventListener("click", () => grid && save(new Blob([text() + "\n"], { type: "text/plain;charset=utf-8" }), base() + ".txt"));
+    $("#dl-png").addEventListener("click", () => {
+      if (!grid) return;
+      const fs = 12, cw = fs * 0.6, pad = 24, mode = $("#color").value;
+      const c = document.createElement("canvas"), dpr = 2;
+      c.width = (grid.cols * cw + pad * 2) * dpr; c.height = (grid.rows * fs + pad * 2) * dpr;
+      const g = c.getContext("2d"); g.scale(dpr, dpr);
+      g.fillStyle = "#050607"; g.fillRect(0, 0, c.width, c.height);
+      g.font = `500 ${fs}px "JetBrains Mono", monospace`; g.textBaseline = "top";
+      for (let y = 0; y < grid.rows; y++) {
+        if (mode !== "image") { g.fillStyle = COLORS[mode]; g.fillText(grid.chars[y], pad, pad + y * fs); continue; }
+        for (let x = 0; x < grid.cols; x++) {
+          const ch = grid.chars[y][x]; if (ch === " ") continue;
+          const [r, gg, b] = grid.rgb[y][x]; g.fillStyle = `rgb(${r},${gg},${b})`;
+          g.fillText(ch, pad + x * cw, pad + y * fs);
+        }
+      }
+      c.toBlob(b => save(b, base() + ".png"), "image/png");
+    });
+
+    img = demo();
+    const start = () => document.fonts.ready.then(convert);
+    img.complete ? start() : (img.onload = start);
+  }
+  </script>
+</body>
+</html>

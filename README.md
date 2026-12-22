@@ -14,6 +14,7 @@
 | Смешивание цветов | `mix/` | До 6 цветов в процентах, итоговый код |
 | Азбука Морзе | `morse/` | Генератор и переводчик: звук и свет, скачивание WAV и PNG, ссылка |
 | Генератор QR-кода | `qr/` | Ссылка, текст, Wi-Fi, контакт, телефон, SMS, email; цвета, форма точек, PNG и SVG |
+| Картинка в символы | `ascii/` | Картинка из знаков . , : / ? > < # @ в окне терминала: 3 уровня качества, цвета, TXT и PNG |
 | Генератор подписи | `signature/` | 16 рукописных шрифтов, PNG |
 
 QR-коды кодирует библиотека [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase, лицензия MIT), копия лежит в `public/assets/vendor/qrcode.js`.
@@ -28,7 +29,7 @@ public/              ← the website (deploy this folder)
   index.html         ← hub page with all tools
   assets/            ← shared site.css, site.js, compare.js, color.js
   phones/, cars/     ← comparisons (data.js = catalog)
-  car-brands/, tires/, plates/, car-sales/, color/, mix/, morse/, qr/, signature/
+  car-brands/, tires/, plates/, car-sales/, color/, mix/, morse/, qr/, ascii/, signature/
   assets/vendor/     ← qrcode.js (MIT, Kazuhiko Arase)
   404.html, favicon.svg, robots.txt, _headers
 scripts/check.mjs    ← validates the catalog and file references
