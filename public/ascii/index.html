@@ -30,6 +30,11 @@
     .term-bar i:nth-child(1) { background: #ff5f57; } .term-bar i:nth-child(2) { background: #febc2e; } .term-bar i:nth-child(3) { background: #28c840; }
     .term-bar span { margin-left: 10px; font: 500 12.5px var(--mono); color: var(--muted); }
     .term-body { padding: 14px 16px 16px; overflow-x: auto; }
+    .term-copy { margin-left: auto; height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #e6e6e6; font: 500 12.5px var(--sans); cursor: pointer; }
+    .term-copy:hover { border-color: rgba(255,107,74,.6); color: #fff; }
+    #art { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-kerning: none; }
+    #art { user-select: text; -webkit-user-select: text; cursor: text; }
+    #art::selection, #art *::selection { background: rgba(255,179,71,.35); }
     .term-line { font: 13px/1.5 var(--mono); color: #c9cacd; white-space: pre-wrap; word-break: break-all; }
     .term-line .pr { color: #ffb347; } .term-line .path { color: #ff6b4a; }
     #art { margin: 8px 0; font-family: "JetBrains Mono", ui-monospace, monospace; line-height: 1; letter-spacing: 0; white-space: pre; font-weight: 500; }
@@ -84,21 +89,21 @@
     </div>
 
     <div class="term" id="term">
-      <div class="term-bar"><i></i><i></i><i></i><span>rafael@tools: ~</span></div>
+      <div class="term-bar"><i></i><i></i><i></i><span id="term-title">ascii</span>
+        <button class="term-copy" type="button" id="copy-top" title="Копировать картинку из символов">Копировать</button></div>
       <div class="term-body" id="term-body">
-        <div class="term-line" id="cmd"></div>
         <pre id="art" aria-label="Картинка из символов"></pre>
-        <div class="term-line" id="done"></div>
       </div>
     </div>
 
     <div class="btn-row" style="justify-content:center;margin-top:18px">
       <button class="keycap" type="button" id="copy">Копировать текст</button>
+      <button class="ghost-pill" type="button" id="copy-chat" title="Обёрнуто в ``` — в Telegram и Discord картинка сохранит форму">Копировать для Telegram / Discord</button>
       <button class="ghost-pill" type="button" id="dl-txt">Скачать TXT</button>
       <button class="ghost-pill" type="button" id="dl-png">Скачать PNG</button>
       <button class="ghost-pill" type="button" id="replay">Нарисовать заново</button>
     </div>
-    <p class="note" style="text-align:center">Светлые места картинки рисуются плотными знаками (# @), тёмные — редкими (. ,). Для светлого фона включите «Инвертировать». Лучше всего получаются контрастные картинки и портреты на простом фоне.</p>
+    <p class="note" style="text-align:center">Картинку можно выделить мышью и скопировать, или нажать «Копировать». Вставляйте её туда, где моноширинный шрифт (Блокнот, код, чаты с ```), иначе строки съедут. Светлые места картинки рисуются плотными знаками (# @), тёмные — редкими (. ,). Для светлого фона включите «Инвертировать». Лучше всего получаются контрастные картинки и портреты на простом фоне.</p>
   </main>
 
   <div data-site-footer></div>
@@ -182,12 +187,11 @@
       const art = $("#art"), mode = $("#color").value;
       art.style.color = COLORS[mode] || "#e6e6e6";
       art.style.textShadow = mode === "image" ? "none" : `0 0 6px ${COLORS[mode]}55`;
-      $("#cmd").innerHTML = `<span class="pr">$</span> ascii-art <span class="path">${Site.esc(fileName)}</span> --quality=${Q[quality].label} --cols=${grid.cols}${$("#invert").checked ? " --invert" : ""}`;
-      $("#done").innerHTML = "";
+      $("#term-title").textContent = `${fileName} · ${grid.cols}×${grid.rows}`;
       fit();
       const html = Array.from({ length: grid.rows }, (_, y) => rowHtml(y));
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const finish = () => { art.innerHTML = html.join("\n"); $("#done").innerHTML = `<span class="pr">$</span> <i class="cursor"></i>`; };
+      const finish = () => { art.innerHTML = html.join("\n"); };
       if (!animate || reduce) return finish();
       // Print the picture line by line, like terminal output (about one second in total).
       let y = 0; const step = Math.max(1, Math.ceil(grid.rows / 60));
@@ -239,7 +243,9 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
-    $("#copy").addEventListener("click", () => Site.copy(text(), "текст"));
+    $("#copy").addEventListener("click", () => Site.copy(text(), "картинка из символов"));
+    $("#copy-top").addEventListener("click", () => Site.copy(text(), "картинка из символов"));
+    $("#copy-chat").addEventListener("click", () => Site.copy("```\n" + text() + "\n```", "картинка для чата"));
     $("#dl-txt").addEventListener("click", () => grid && save(new Blob([text() + "\n"], { type: "text/plain;charset=utf-8" }), base() + ".txt"));
     $("#dl-png").addEventListener("click", () => {
       if (!grid) return;
@@ -250,10 +256,11 @@
       g.fillStyle = "#050607"; g.fillRect(0, 0, c.width, c.height);
       g.font = `500 ${fs}px "JetBrains Mono", monospace`; g.textBaseline = "top";
       for (let y = 0; y < grid.rows; y++) {
-        if (mode !== "image") { g.fillStyle = COLORS[mode]; g.fillText(grid.chars[y], pad, pad + y * fs); continue; }
+        // Character by character, so the font cannot join pairs like <= or -> into ligatures.
         for (let x = 0; x < grid.cols; x++) {
           const ch = grid.chars[y][x]; if (ch === " ") continue;
-          const [r, gg, b] = grid.rgb[y][x]; g.fillStyle = `rgb(${r},${gg},${b})`;
+          if (mode === "image") { const [r, gg, b] = grid.rgb[y][x]; g.fillStyle = `rgb(${r},${gg},${b})`; }
+          else g.fillStyle = COLORS[mode];
           g.fillText(ch, pad + x * cw, pad + y * fs);
         }
       }
