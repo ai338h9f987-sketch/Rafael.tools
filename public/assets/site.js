@@ -138,5 +138,21 @@
   renderAmbient();
   renderFooter();
 
-  window.Site = { ROOT, TOOLS, url, icon, esc, plural, fmtNum, toast, copy, current };
+  // ---------- command bar list: shortcut chips + highlight that scrolls only the list ----------
+  const cmdKeys = (k, active, mod) => (k === active ? ["↵"] : k < 9 ? [mod, String(k + 1)] : []).map(x => `<kbd>${x}</kbd>`).join("");
+  function cmdActivate(list, i, mod, scroll) {
+    const rows = list.querySelectorAll(".cmd-row");
+    rows.forEach((row, k) => {
+      const on = k === i;
+      row.classList.toggle("active", on); row.setAttribute("aria-selected", on);
+      const sc = row.querySelector(".shortcut"); if (sc) sc.innerHTML = cmdKeys(k, i, mod);
+    });
+    const row = rows[i];
+    if (!scroll || !row) return;
+    const top = row.offsetTop - 6, bottom = row.offsetTop + row.offsetHeight + 6;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }
+
+  window.Site = { ROOT, TOOLS, cmdKeys, cmdActivate, url, icon, esc, plural, fmtNum, toast, copy, current };
 })();

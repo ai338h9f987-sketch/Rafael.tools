@@ -85,7 +85,7 @@
         return sum + (title.includes(w) ? 4 : 0) + (keys.includes(` ${w}`) ? 2 : 0) + (`${title} ${x.desc} ${keys}`.toLowerCase().includes(w) ? 1 : -99);
       }, 0);
       results = TOOLS.map((x, i) => ({ x, i, s: score(x) })).filter(r => r.s >= 0)
-        .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, 4).map(r => r.x);
+        .sort((a, b) => b.s - a.s || a.i - b.i).map(r => r.x);
       active = Math.min(active, Math.max(0, results.length - 1));
       $("#cmd-mirror").textContent = q;
       $(".field").classList.toggle("empty", !q);
@@ -94,22 +94,24 @@
           <span class="ico">${icon(x.icon)}</span>
           <span class="label">${esc(x.title)}</span>
           <span class="arg">${esc(x.id)}/</span>
-          <span class="shortcut">${(i === active ? ["↵"] : [MOD, String(i + 1)]).map(k => `<kbd>${k}</kbd>`).join("")}</span>
+          <span class="shortcut">${Site.cmdKeys(i, active, MOD)}</span>
         </li>`).join("") : `<li class="cmd-empty">Ничего не нашлось по «${esc(q)}». Попробуйте: машина, цвет, шина, подпись.</li>`;
       $("#cmd-q").setAttribute("aria-activedescendant", `opt-${active}`);
     }
+    const list = $("#cmd-list");
+    const setActive = (i, scroll) => { active = i; Site.cmdActivate(list, i, MOD, scroll); $("#cmd-q").setAttribute("aria-activedescendant", `opt-${i}`); };
     const open = i => { if (results[i]) location.href = url(results[i].id + "/"); };
     const input = $("#cmd-q");
-    input.addEventListener("input", e => { q = e.target.value; active = 0; render(); });
+    input.addEventListener("input", e => { q = e.target.value; active = 0; render(); list.scrollTop = 0; });
     input.addEventListener("keydown", e => {
       const n = results.length;
-      if (e.key === "ArrowDown" && n) { e.preventDefault(); active = (active + 1) % n; render(); }
-      else if (e.key === "ArrowUp" && n) { e.preventDefault(); active = (active - 1 + n) % n; render(); }
+      if (e.key === "ArrowDown" && n) { e.preventDefault(); setActive((active + 1) % n, true); }
+      else if (e.key === "ArrowUp" && n) { e.preventDefault(); setActive((active - 1 + n) % n, true); }
       else if (e.key === "Enter") { e.preventDefault(); open(active); }
       else if (e.key === "Escape") input.blur();
-      else if ((e.metaKey || e.ctrlKey) && /^[1-4]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); }
+      else if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); }
     });
-    $("#cmd-list").addEventListener("mousemove", e => { const r = e.target.closest("[data-i]"); if (r && +r.dataset.i !== active) { active = +r.dataset.i; render(); } });
+    $("#cmd-list").addEventListener("mousemove", e => { const r = e.target.closest("[data-i]"); if (r && +r.dataset.i !== active) setActive(+r.dataset.i, false); });
     $("#cmd-list").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) open(+r.dataset.i); });
     document.addEventListener("keydown", e => {
       const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);

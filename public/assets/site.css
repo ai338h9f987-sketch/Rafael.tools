@@ -586,3 +586,10 @@ main, .site-foot { position: relative; z-index: 2; }
 .foot-cols { grid-template-columns: repeat(3, minmax(150px, auto)); gap: 2px 32px; align-content: start; }
 .nav-right { margin-left: auto; }
 @media (max-width: 860px) { .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Suggestions scroll inside a fixed-height list, so the search panel never changes size or position */
+.cmd-list { position: relative; height: 188px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: rgba(255,107,74,.45) transparent; }
+.cmd-list::-webkit-scrollbar { width: 8px; }
+.cmd-list::-webkit-scrollbar-thumb { background: rgba(255,107,74,.4); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.cmd-list::-webkit-scrollbar-track { background: transparent; }

@@ -143,7 +143,7 @@
   // ---- command bar ----
   function renderCmd() {
     const q = state.cmdQ.trim();
-    const results = ITEMS.filter(p => matches(p, q)).sort(C.sorts[0].cmp).slice(0, 4);
+    const results = ITEMS.filter(p => matches(p, q)).sort(C.sorts[0].cmp);
     state.cmdResults = results;
     state.cmdActive = Math.min(state.cmdActive, Math.max(0, results.length - 1));
     $("#cmd-mirror").textContent = state.cmdQ;
@@ -152,7 +152,7 @@
     if (!results.length) { list.innerHTML = `<li class="cmd-empty">Ничего не найдено по «${esc(q)}».</li>`; return; }
     list.innerHTML = results.map((p, i) => {
       const on = state.selected.includes(p.id);
-      const keys = (i === state.cmdActive ? ["↵"] : [MOD, String(i + 1)]).map(k => `<kbd>${k}</kbd>`).join("");
+      const keys = S.cmdKeys(i, state.cmdActive, MOD);
       return `<li class="cmd-row ${i === state.cmdActive ? "active" : ""}" role="option" id="cmd-opt-${i}" aria-selected="${i === state.cmdActive}" data-cmd="${i}">
         <span class="ico">${S.icon(C.icon)}</span>
         <span class="label">${on ? "Убрать" : "Сравнить"} ${esc(C.name(p))}</span>
@@ -167,6 +167,12 @@
   let capTimer;
   const setCaption = () => { $("#caption").textContent = C.caption(KEY); };
   function flash(text) { $("#caption").textContent = text; clearTimeout(capTimer); capTimer = setTimeout(setCaption, 2200); }
+
+  function cmdSet(i, scroll) {
+    state.cmdActive = i;
+    S.cmdActivate($("#cmd-list"), i, MOD, scroll);
+    $("#cmd-q").setAttribute("aria-activedescendant", `cmd-opt-${i}`);
+  }
 
   function cmdPick(i) {
     const p = state.cmdResults[i];
@@ -241,18 +247,18 @@
 
     const input = $("#cmd-q");
     input.value = state.cmdQ;
-    input.addEventListener("input", e => { state.cmdQ = e.target.value; state.cmdActive = 0; renderCmd(); });
+    input.addEventListener("input", e => { state.cmdQ = e.target.value; state.cmdActive = 0; renderCmd(); $("#cmd-list").scrollTop = 0; });
     input.addEventListener("keydown", e => {
       const k = state.cmdResults.length;
-      if (e.key === "ArrowDown" && k) { e.preventDefault(); state.cmdActive = (state.cmdActive + 1) % k; renderCmd(); }
-      else if (e.key === "ArrowUp" && k) { e.preventDefault(); state.cmdActive = (state.cmdActive - 1 + k) % k; renderCmd(); }
+      if (e.key === "ArrowDown" && k) { e.preventDefault(); cmdSet((state.cmdActive + 1) % k, true); }
+      else if (e.key === "ArrowUp" && k) { e.preventDefault(); cmdSet((state.cmdActive - 1 + k) % k, true); }
       else if (e.key === "Enter") { e.preventDefault(); cmdPick(state.cmdActive); }
       else if (e.key === "Escape") input.blur();
-      else if ((e.metaKey || e.ctrlKey) && /^[1-4]$/.test(e.key)) { e.preventDefault(); cmdPick(+e.key - 1); }
+      else if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) { e.preventDefault(); cmdPick(+e.key - 1); }
     });
     $("#cmd-list").addEventListener("mousemove", e => {
       const row = e.target.closest("[data-cmd]");
-      if (row && +row.dataset.cmd !== state.cmdActive) { state.cmdActive = +row.dataset.cmd; renderCmd(); }
+      if (row && +row.dataset.cmd !== state.cmdActive) cmdSet(+row.dataset.cmd, false);
     });
     $("#cmd-list").addEventListener("click", e => { const row = e.target.closest("[data-cmd]"); if (row) cmdPick(+row.dataset.cmd); });
 
