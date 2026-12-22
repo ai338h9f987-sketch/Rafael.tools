@@ -186,7 +186,6 @@ window.PHONES = [
     items: P,
     noun: ["телефон", "телефона", "телефонов"],
     icon: "phone",
-    cmdQuery: "pixel",
     searchPlaceholder: "Модель или процессор…",
     caption: key => `${P.length} телефонов · ${new Set(P.map(p => p.brand)).size} брендов · ${key} — поиск`,
     presets: {

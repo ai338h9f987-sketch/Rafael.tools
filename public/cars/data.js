@@ -145,7 +145,6 @@ window.CARS = [
     items: A,
     noun: ["машина", "машины", "машин"],
     icon: "car",
-    cmdQuery: "toyota",
     searchPlaceholder: "Марка, модель или кузов…",
     caption: key => `${A.length} моделей · ${new Set(A.map(p => p.brand)).size} марок · ${key} — поиск`,
     presets: {
