@@ -561,3 +561,23 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 7px; }
 .art.photo.has-photo .photo-credit { opacity: 1; }
 .photo-credit:hover { color: #fff; text-decoration: underline; }
 .art.car.sm.photo { width: 132px; height: 80px; margin: 0 auto 8px; border-radius: 10px; }
+
+/* Ambient aurora: softer warm streaks down the whole page, starting where the hero ends */
+body { position: relative; }
+.ambient { position: absolute; left: 0; right: 0; top: var(--amb-top, 0px); bottom: 0; z-index: 1;
+  overflow-x: clip; overflow-y: visible; pointer-events: none; }
+.ambient .blade { filter: blur(44px); opacity: .34; }
+.ambient .a1 { width: 1000px; height: 150px; left: -22%; top: 2%;  animation: drift-a 19s ease-in-out infinite; --r: -18deg; }
+.ambient .a2 { width: 900px;  height: 130px; right: -24%; top: 20%; animation: drift-b 23s ease-in-out infinite; --r: 26deg; }
+.ambient .a3 { width: 1100px; height: 120px; left: -20%; top: 40%; animation: drift-c 17s ease-in-out infinite; --r: 16deg; }
+.ambient .a4 { width: 950px;  height: 150px; right: -22%; top: 60%; animation: drift-a 21s ease-in-out infinite; --r: -20deg; }
+.ambient .a6 { width: 800px;  height: 110px; left: -16%; top: 78%; animation: drift-c 24s ease-in-out infinite; --r: 12deg; }
+.ambient .a5 { width: 1200px; height: 160px; left: 10%;  top: calc(100% - 260px); animation: drift-b 20s ease-in-out infinite; --r: -6deg; opacity: .42; }
+.hero .aurora, .page-hero .aurora {
+  -webkit-mask-image: linear-gradient(#000 78%, transparent);
+          mask-image: linear-gradient(#000 78%, transparent); }
+main, .site-foot { position: relative; z-index: 2; }
+.site-foot { background: linear-gradient(rgba(6,7,9,.35), rgba(6,7,9,.85) 60%); border-top: 0; }
+.site-foot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(255,179,71,0), rgba(255,107,74,.55) 30%, #ff2f3a 50%, rgba(255,107,74,.55) 70%, rgba(255,179,71,0)); }
+@media (max-width: 760px) { .ambient .blade { opacity: .32; } }

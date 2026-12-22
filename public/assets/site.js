@@ -111,6 +111,22 @@
     });
   }
 
+  // Softer streaks that continue the aurora down the rest of the page.
+  function renderAmbient() {
+    if (document.querySelector(".ambient")) return;
+    document.body.insertAdjacentHTML("afterbegin", `<div class="ambient" aria-hidden="true">
+      <span class="blade a1"></span><span class="blade a2"></span><span class="blade a3"></span>
+      <span class="blade a4"></span><span class="blade a5"></span><span class="blade a6"></span></div>`);
+    const amb = document.querySelector(".ambient");
+    const place = () => {
+      const h = document.querySelector(".hero, .page-hero");
+      amb.style.setProperty("--amb-top", h ? `${h.offsetTop + h.offsetHeight}px` : "0px");
+    };
+    place();
+    addEventListener("resize", place);
+    addEventListener("load", place);
+  }
+
   // ---------- footer ----------
   function renderFooter() {
     const host = document.querySelector("[data-site-footer]");
@@ -125,6 +141,7 @@
 
   renderNav();
   renderAurora();
+  renderAmbient();
   renderFooter();
 
   window.Site = { ROOT, TOOLS, CATS, url, icon, esc, plural, fmtNum, toast, copy, current };
