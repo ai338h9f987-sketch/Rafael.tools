@@ -61,13 +61,85 @@ window.CARS = [
     hatch: "M39 21 L49 12.5 Q52 10.5 56 10.5 L70 10.5 L70 21 Z M73 21 L73 10.5 L91 10.5 Q95 10.5 97 13 L101 21 Z",
     suv: "M33 19 L41 8.5 Q43 7 46 7 L66 7 L66 19 Z M69 19 L69 7 L92 7 Q96 7 99 10 L105 19 Z"
   };
-  const art = (p, small) => `<div class="art car ${small ? "sm" : ""}" aria-hidden="true"><svg viewBox="0 0 122 46">
+  const silhouette = (p, small) => `<svg viewBox="0 0 122 46">
       <defs><linearGradient id="cb-${p.id}${small ? "s" : ""}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4b50"/><stop offset="1" stop-color="#17181b"/></linearGradient></defs>
       <path d="${SHAPES[p.shape]}" fill="url(#cb-${p.id}${small ? "s" : ""})" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
       <path d="${WIN[p.shape]}" fill="#0b0c0e" opacity=".85"/>
       <circle cx="29" cy="36" r="7.5" fill="#0b0c0e" stroke="#5a5b60" stroke-width="1.6"/><circle cx="29" cy="36" r="2.6" fill="#3a3b3f"/>
       <circle cx="95" cy="36" r="7.5" fill="#0b0c0e" stroke="#5a5b60" stroke-width="1.6"/><circle cx="95" cy="36" r="2.6" fill="#3a3b3f"/>
-      <path d="M110 27 h5" stroke="#ff6b4a" stroke-width="1.6" stroke-linecap="round"/></svg></div>`;
+      <path d="M110 27 h5" stroke="#ff6b4a" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  // Photo from the model's English Wikipedia article (free-licensed image on Wikimedia Commons).
+  const WIKI = {
+    "lada-granta": ["Lada Granta"],
+    "lada-vesta": ["Lada Vesta"],
+    "lada-niva-legend": ["Lada Niva Legend", "Lada Niva"],
+    "kia-rio": ["Kia Rio"],
+    "vw-polo": ["Volkswagen Polo Sedan", "Volkswagen Polo"],
+    "skoda-octavia": ["Škoda Octavia (Mk4)", "Škoda Octavia"],
+    "toyota-camry": ["Toyota Camry (XV70)", "Toyota Camry"],
+    "toyota-rav4": ["Toyota RAV4 (XA50)", "Toyota RAV4"],
+    "bmw-330i": ["BMW 3 Series (G20)", "BMW 3 Series"],
+    "mercedes-c200": ["Mercedes-Benz C-Class (W206)", "Mercedes-Benz C-Class"],
+    "tesla-model-3": ["Tesla Model 3"],
+    "geely-monjaro": ["Geely Monjaro", "Geely Xingyue L"]
+  };
+  const art = (p, small) => `<div class="art car photo ${small ? "sm" : ""}" data-photo="${p.id}">
+      <span class="sil" aria-hidden="true">${silhouette(p, small)}</span></div>`;
+
+  if (typeof document !== "undefined") {
+  const CACHE_KEY = "car-photos-v1", TTL = 7 * 864e5;
+  let cache = {};
+  try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c && Date.now() - c.t < TTL) cache = c.d; } catch {}
+  const save = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), d: cache })); } catch {} };
+  let batch = null;
+
+  // One request for every car: the lead image of each model's English Wikipedia article.
+  function loadAll() {
+    const titles = [...new Set(Object.values(WIKI).flat())];
+    const q = new URLSearchParams({ action: "query", prop: "pageimages", piprop: "thumbnail|name", pithumbsize: "640",
+      redirects: "1", format: "json", formatversion: "2", origin: "*", titles: titles.join("|") });
+    return fetch(`https://en.wikipedia.org/w/api.php?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+      const alias = {};
+      for (const m of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) alias[m.from] = m.to;
+      const resolve = t => { let x = t, n = 0; while (alias[x] && n++ < 5) x = alias[x]; return x; };
+      const pages = {};
+      for (const pg of j.query?.pages || []) if (pg.thumbnail?.source && pg.pageimage) pages[pg.title] = pg;
+      for (const [id, ts] of Object.entries(WIKI)) {
+        const pg = ts.map(t => pages[resolve(t)]).find(Boolean);
+        cache[id] = pg ? { src: pg.thumbnail.source, file: pg.pageimage } : null;
+      }
+      save();
+    }).catch(() => {});
+  }
+  function photo(id) {
+    if (id in cache) return Promise.resolve(cache[id]);
+    return (batch ||= loadAll()).then(() => cache[id] || null);
+  }
+  function hydrate(el) {
+    if (el.dataset.loaded) return;
+    el.dataset.loaded = "1";
+    const p = A.find(x => x.id === el.dataset.photo);
+    photo(p.id).then(v => {
+      if (!v) return;
+      const img = new Image();
+      img.alt = `${p.brand} ${p.model}`;
+      img.decoding = "async";
+      img.onload = () => { el.classList.add("has-photo"); };
+      img.src = v.src;
+      el.prepend(img);
+      if (!el.classList.contains("sm")) {
+        const a = document.createElement("a");
+        a.className = "photo-credit"; a.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(v.file)}`;
+        a.target = "_blank"; a.rel = "noopener"; a.textContent = "Фото: Wikimedia Commons";
+        a.title = "Автор и лицензия фотографии";
+        el.append(a);
+      }
+    });
+  }
+  const scan = () => document.querySelectorAll("[data-photo]:not([data-loaded])").forEach(hydrate);
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", scan);
+  }
 
   window.COMPARE = {
     items: A,
