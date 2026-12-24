@@ -49,10 +49,24 @@
     return list.sort(C.sorts.find(s => s.id === state.sort).cmp);
   }
 
+  // Long catalogs show one page of cards at a time; changing the search, filters or sort starts again from page one.
+  const PAGE = 24;
+  let shown = PAGE, lastView = "";
   function renderGrid() {
     const list = filtered();
+    const view = JSON.stringify([state.q, state.filters, state.range, state.sort]);
+    if (view !== lastView) { shown = PAGE; lastView = view; }
     $("#result-count").textContent = `${list.length} из ${n(ITEMS.length)}`;
-    $("#grid").innerHTML = list.map(p => {
+    let more = $("#grid-more");
+    if (!more) {
+      more = document.createElement("div");
+      more.id = "grid-more"; more.className = "grid-more";
+      $("#grid").after(more);
+      more.addEventListener("click", e => { if (e.target.closest("button")) { shown += PAGE; renderGrid(); } });
+    }
+    const rest = list.length - shown;
+    more.innerHTML = rest > 0 ? `<button class="ghost-pill" type="button">Показать ещё ${Math.min(PAGE, rest)} · осталось ${rest}</button>` : "";
+    $("#grid").innerHTML = list.slice(0, shown).map(p => {
       const on = state.selected.includes(p.id);
       const full = !on && state.selected.length >= MAX;
       return `

@@ -1,0 +1,75 @@
+/* Photos for catalog cards: the lead image of each item's English Wikipedia article
+   (a free-licensed file on Wikimedia Commons). Up to 50 titles per request, cached for a week.
+   Usage: WikiPhotos({ key, titles: { id: ["Article title", "Fallback title"] }, alt: id => "Name" })
+   Elements with data-photo="id" get an <img> once it loads; their placeholder stays otherwise. */
+(function () {
+  "use strict";
+  window.WikiPhotos = function (opt) {
+    if (typeof document === "undefined") return;
+    const TTL = 7 * 864e5;
+    let cache = {};
+    try { const c = JSON.parse(localStorage.getItem(opt.key)); if (c && Date.now() - c.t < TTL) cache = c.d; } catch {}
+    const save = () => { try { localStorage.setItem(opt.key, JSON.stringify({ t: Date.now(), d: cache })); } catch {} };
+    let batch = null;
+
+    const query = titles => {
+      const q = new URLSearchParams({ action: "query", prop: "pageimages", piprop: "thumbnail|name", pithumbsize: "640",
+        redirects: "1", format: "json", formatversion: "2", origin: "*", titles: titles.join("|") });
+      return fetch(`https://en.wikipedia.org/w/api.php?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    };
+
+    function loadAll() {
+      const all = [...new Set(Object.values(opt.titles).flat())];
+      const chunks = [];
+      for (let i = 0; i < all.length; i += 50) chunks.push(all.slice(i, i + 50));
+      return Promise.all(chunks.map(c => query(c).catch(() => null))).then(results => {
+        const alias = {}, pages = {};
+        for (const j of results) {
+          if (!j) continue;
+          for (const m of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) alias[m.from] = m.to;
+          for (const pg of j.query?.pages || []) if (pg.thumbnail?.source && pg.pageimage) pages[pg.title] = pg;
+        }
+        const resolve = t => { let x = t, n = 0; while (alias[x] && n++ < 5) x = alias[x]; return x; };
+        const complete = results.every(Boolean);
+        for (const [id, ts] of Object.entries(opt.titles)) {
+          const pg = ts.map(t => pages[resolve(t)]).find(Boolean);
+          // Remember "no photo" only when every request succeeded, so a network hiccup is retried next visit.
+          if (pg) cache[id] = { src: pg.thumbnail.source, file: pg.pageimage };
+          else if (complete) cache[id] = null;
+        }
+        save();
+      });
+    }
+
+    const photo = id => id in cache ? Promise.resolve(cache[id]) : (batch ||= loadAll()).then(() => cache[id] || null);
+
+    function hydrate(el) {
+      if (el.dataset.loaded) return;
+      el.dataset.loaded = "1";
+      const id = el.dataset.photo;
+      if (!opt.titles[id]) return;
+      photo(id).then(v => {
+        if (!v) return;
+        const img = new Image();
+        img.alt = opt.alt(id);
+        img.decoding = "async";
+        img.loading = "lazy";
+        img.onload = () => el.classList.add("has-photo");
+        img.src = v.src;
+        el.prepend(img);
+        if (!el.classList.contains("sm")) {
+          const a = document.createElement("a");
+          a.className = "photo-credit";
+          a.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(v.file)}`;
+          a.target = "_blank"; a.rel = "noopener";
+          a.textContent = "Фото: Wikimedia Commons";
+          a.title = "Автор и лицензия фотографии";
+          el.append(a);
+        }
+      });
+    }
+    const scan = () => document.querySelectorAll("[data-photo]:not([data-loaded])").forEach(hydrate);
+    new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+  };
+})();

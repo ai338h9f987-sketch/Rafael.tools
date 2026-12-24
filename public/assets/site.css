@@ -593,3 +593,13 @@ main, .site-foot { position: relative; z-index: 2; }
 .cmd-list::-webkit-scrollbar { width: 8px; }
 .cmd-list::-webkit-scrollbar-thumb { background: rgba(255,107,74,.4); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 .cmd-list::-webkit-scrollbar-track { background: transparent; }
+
+/* Catalog paging */
+.grid-more { display: flex; justify-content: center; margin-top: 22px; }
+.grid-more:empty { display: none; }
+
+/* Phone photos: whole device visible, outline placeholder until the photo loads */
+.art .sil { display: grid; place-items: center; }
+.art.photo.phone-photo img { object-fit: contain; padding: 10px; }
+.art.photo.phone-photo.sm { width: 84px; height: 104px; margin: 0 auto 8px; border-radius: 10px; }
+.art.photo.phone-photo.sm img { padding: 4px; }

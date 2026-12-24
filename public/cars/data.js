@@ -45,6 +45,104 @@ window.CARS = [
     drive: "Полный", gearbox: "8-ст. автомат", length: 4770, width: 1895, height: 1689, wheelbase: 2845, clearance: 200, weight: 1765, trunk: null, tank: 62 }
 ];
 
+/* ---- Wider catalog, one car per line ----
+   id, brand, model, generation, country, body, shape, from, engine, fuel type,
+   hp, Nm, 0–100 s, vmax, l/100 km, EV range km, drive, gearbox, [length, width, height, wheelbase],
+   clearance, weight, trunk, tank, Wikipedia articles for the photo */
+(function () {
+  const car = ([id, brand, model, gen, country, body, shape, from, engine, fuelType, power, torque, accel, vmax, fuel, range,
+    drive, gearbox, [length, width, height, wheelbase], clearance, weight, trunk, tank, wiki]) =>
+    ({ id, brand, model, gen, country, body, shape, from, engine, fuelType, power, torque, accel, vmax, fuel, range,
+      drive, gearbox, length, width, height, wheelbase, clearance, weight, trunk, tank, wiki });
+  const P = "Передний", F = "Полный", Z = "Задний", E = "Электро", B = "Бензин", D = "Дизель";
+  window.CARS.push(...[
+    // Россия
+    ["lada-largus", "Lada", "Largus", "универсал, с 2021", "Россия", "Универсал", "hatch", 2021, "1.6 бензин", B, 90, 143, 14.3, 156, 7.9, null, P, "5-ст. механика", [4470, 1750, 1670, 2905], 170, 1260, 560, 50, ["Lada Largus"]],
+    ["lada-niva-travel", "Lada", "Niva Travel", "с 2021", "Россия", "Внедорожник", "suv", 2021, "1.7 бензин", B, 80, 127, 19.0, 140, 9.8, null, F, "5-ст. механика", [4099, 1804, 1690, 2450], 220, 1440, 415, 58, ["Lada Niva Travel", "Chevrolet Niva"]],
+    ["uaz-patriot", "UAZ", "Patriot", "с 2005, рестайлинг 2019", "Россия", "Внедорожник", "suv", 2005, "2.7 бензин", B, 150, 235, 20.0, 150, 11.5, null, F, "5-ст. механика", [4785, 1900, 2005, 2760], 210, 2125, 1130, 72, ["UAZ Patriot"]],
+    // Южная Корея
+    ["kia-k5", "Kia", "K5", "3-е поколение, с 2020", "Южная Корея", "Седан", "sedan", 2020, "2.5 бензин", B, 194, 246, 8.6, 210, 7.7, null, P, "8-ст. автомат", [4905, 1860, 1445, 2850], 155, 1520, 510, 60, ["Kia K5", "Kia Optima"]],
+    ["kia-ceed", "Kia", "Ceed", "3-е поколение, с 2018", "Южная Корея", "Хэтчбек", "hatch", 2018, "1.6 бензин", B, 128, 155, 10.4, 192, 7.0, null, P, "6-ст. автомат", [4310, 1800, 1447, 2650], 150, 1300, 395, 50, ["Kia Ceed"]],
+    ["kia-seltos", "Kia", "Seltos", "1-е поколение, с 2019", "Южная Корея", "Кроссовер", "suv", 2019, "2.0 бензин", B, 149, 179, 10.4, 186, 7.6, null, P, "Вариатор", [4370, 1800, 1645, 2610], 190, 1380, 433, 50, ["Kia Seltos"]],
+    ["kia-sportage", "Kia", "Sportage", "5-е поколение, с 2021", "Южная Корея", "Кроссовер", "suv", 2021, "2.0 бензин", B, 150, 192, 11.5, 186, 8.6, null, F, "6-ст. автомат", [4660, 1865, 1660, 2755], 181, 1590, 591, 54, ["Kia Sportage"]],
+    ["kia-sorento", "Kia", "Sorento", "4-е поколение, с 2020", "Южная Корея", "Кроссовер", "suv", 2020, "2.5 бензин", B, 180, 232, 9.9, 195, 9.5, null, F, "8-ст. автомат", [4810, 1900, 1700, 2815], 176, 1800, 705, 67, ["Kia Sorento"]],
+    ["kia-ev6", "Kia", "EV6", "с 2021", "Южная Корея", "Кроссовер", "suv", 2021, "Два электромотора", E, 325, 605, 5.2, 185, null, 506, F, "Редуктор", [4680, 1880, 1550, 2900], 160, 2090, 490, null, ["Kia EV6"]],
+    ["hyundai-solaris", "Hyundai", "Solaris", "2-е поколение, 2017–2022", "Южная Корея", "Седан", "sedan", 2017, "1.6 бензин", B, 123, 151, 11.2, 192, 6.6, null, P, "6-ст. автомат", [4405, 1729, 1469, 2600], 160, 1198, 480, 50, ["Hyundai Solaris", "Hyundai Accent"]],
+    ["hyundai-elantra", "Hyundai", "Elantra", "7-е поколение, с 2020", "Южная Корея", "Седан", "sedan", 2020, "1.6 бензин", B, 128, 155, 10.9, 200, 6.8, null, P, "Вариатор", [4675, 1825, 1430, 2720], 150, 1260, 474, 47, ["Hyundai Elantra"]],
+    ["hyundai-creta", "Hyundai", "Creta", "1-е поколение, 2016–2021", "Южная Корея", "Кроссовер", "suv", 2016, "1.6 бензин", B, 123, 151, 12.1, 169, 7.8, null, P, "6-ст. автомат", [4270, 1780, 1630, 2590], 190, 1340, 402, 55, ["Hyundai Creta"]],
+    ["hyundai-tucson", "Hyundai", "Tucson", "4-е поколение, с 2020", "Южная Корея", "Кроссовер", "suv", 2020, "2.0 бензин", B, 150, 192, 11.6, 181, 8.6, null, F, "6-ст. автомат", [4630, 1865, 1665, 2755], 181, 1576, 620, 54, ["Hyundai Tucson"]],
+    ["hyundai-santa-fe", "Hyundai", "Santa Fe", "4-е поколение, 2018–2023", "Южная Корея", "Кроссовер", "suv", 2018, "2.5 бензин", B, 179, 232, 9.9, 190, 9.8, null, F, "6-ст. автомат", [4785, 1900, 1685, 2765], 185, 1720, 625, 67, ["Hyundai Santa Fe"]],
+    ["hyundai-ioniq-5", "Hyundai", "Ioniq 5", "с 2021", "Южная Корея", "Кроссовер", "suv", 2021, "Два электромотора", E, 325, 605, 5.2, 185, null, 481, F, "Редуктор", [4635, 1890, 1605, 3000], 160, 2100, 527, null, ["Hyundai Ioniq 5"]],
+    // Япония
+    ["toyota-corolla", "Toyota", "Corolla", "E210, с 2018", "Япония", "Седан", "sedan", 2019, "1.6 бензин", B, 122, 153, 11.0, 185, 6.6, null, P, "Вариатор", [4630, 1780, 1435, 2700], 150, 1295, 470, 50, ["Toyota Corolla (E210)", "Toyota Corolla"]],
+    ["toyota-prius", "Toyota", "Prius", "5-е поколение, с 2023", "Япония", "Лифтбек", "hatch", 2023, "2.0 гибрид", "Гибрид", 196, 188, 7.4, 177, 4.4, null, P, "Вариатор", [4600, 1780, 1430, 2750], null, 1420, 410, 43, ["Toyota Prius (XW60)", "Toyota Prius"]],
+    ["toyota-prado", "Toyota", "Land Cruiser Prado", "J150, 2009–2023", "Япония", "Внедорожник", "suv", 2009, "2.7 бензин", B, 163, 246, 13.9, 165, 11.0, null, F, "6-ст. автомат", [4840, 1885, 1880, 2790], 215, 2100, null, 87, ["Toyota Land Cruiser Prado", "Toyota Land Cruiser Prado (J150)"]],
+    ["toyota-land-cruiser-300", "Toyota", "Land Cruiser 300", "J300, с 2021", "Япония", "Внедорожник", "suv", 2021, "3.5 V6 битурбо", B, 415, 650, 6.7, 210, 13.4, null, F, "10-ст. автомат", [4985, 1980, 1945, 2850], 230, 2560, null, 80, ["Toyota Land Cruiser (J300)", "Toyota Land Cruiser"]],
+    ["lexus-rx", "Lexus", "RX 350", "5-е поколение, с 2022", "Япония", "Кроссовер", "suv", 2022, "2.4 турбо", B, 279, 430, 7.5, 200, 9.5, null, F, "8-ст. автомат", [4890, 1920, 1695, 2850], 190, 2020, 461, 65, ["Lexus RX"]],
+    ["mazda-3", "Mazda", "3", "BP, с 2019", "Япония", "Хэтчбек", "hatch", 2019, "2.0 бензин", B, 150, 213, 10.4, 197, 6.3, null, P, "6-ст. автомат", [4460, 1795, 1435, 2725], null, 1350, 358, 51, ["Mazda3"]],
+    ["mazda-6", "Mazda", "6", "GJ, 2012–2023", "Япония", "Седан", "sedan", 2012, "2.5 бензин", B, 194, 258, 8.1, 223, 6.6, null, P, "6-ст. автомат", [4870, 1840, 1450, 2830], 165, 1468, 429, 62, ["Mazda6"]],
+    ["mazda-cx-5", "Mazda", "CX-5", "KF, с 2017", "Япония", "Кроссовер", "suv", 2017, "2.5 бензин", B, 194, 258, 9.0, 195, 7.4, null, F, "6-ст. автомат", [4550, 1840, 1680, 2700], 192, 1610, 522, 58, ["Mazda CX-5"]],
+    ["honda-civic", "Honda", "Civic", "11-е поколение, с 2021", "Япония", "Седан", "sedan", 2021, "2.0 бензин", B, 158, 187, 9.2, 200, 7.0, null, P, "Вариатор", [4674, 1802, 1415, 2735], null, 1325, 419, 47, ["Honda Civic (eleventh generation)", "Honda Civic"]],
+    ["honda-cr-v", "Honda", "CR-V", "6-е поколение, с 2022", "Япония", "Кроссовер", "suv", 2022, "1.5 турбо", B, 190, 243, 8.7, 200, 7.8, null, F, "Вариатор", [4706, 1867, 1681, 2700], 198, 1650, 589, 57, ["Honda CR-V"]],
+    ["nissan-qashqai", "Nissan", "Qashqai", "J12, с 2021", "Япония", "Кроссовер", "suv", 2021, "1.3 турбо", B, 158, 270, 9.2, 199, 6.3, null, P, "Вариатор", [4425, 1835, 1625, 2665], 180, 1455, 504, 55, ["Nissan Qashqai"]],
+    ["nissan-x-trail", "Nissan", "X-Trail", "T33, с 2021", "Япония", "Кроссовер", "suv", 2021, "1.5 турбо", B, 163, 300, 9.6, 200, 7.1, null, P, "Вариатор", [4680, 1840, 1725, 2705], 205, 1590, 585, 55, ["Nissan X-Trail"]],
+    ["mitsubishi-outlander", "Mitsubishi", "Outlander", "4-е поколение, с 2021", "Япония", "Кроссовер", "suv", 2021, "2.5 бензин", B, 181, 244, 10.2, 190, 8.2, null, F, "Вариатор", [4710, 1860, 1745, 2705], 210, 1630, 495, 55, ["Mitsubishi Outlander"]],
+    ["mitsubishi-pajero-sport", "Mitsubishi", "Pajero Sport", "3-е поколение, с 2015", "Япония", "Внедорожник", "suv", 2015, "2.4 дизель", D, 181, 430, 11.5, 180, 8.0, null, F, "8-ст. автомат", [4785, 1815, 1805, 2800], 218, 2000, 673, 68, ["Mitsubishi Pajero Sport"]],
+    ["subaru-forester", "Subaru", "Forester", "SK, 2018–2024", "Япония", "Кроссовер", "suv", 2018, "2.5 бензин", B, 185, 239, 9.5, 207, 8.1, null, F, "Вариатор", [4625, 1815, 1730, 2670], 220, 1560, 505, 63, ["Subaru Forester"]],
+    // Германия
+    ["vw-golf", "Volkswagen", "Golf", "Mk8, с 2019", "Германия", "Хэтчбек", "hatch", 2019, "1.5 TSI", B, 150, 250, 8.5, 224, 5.6, null, P, "7-ст. робот DSG", [4284, 1789, 1456, 2636], null, 1340, 381, 50, ["Volkswagen Golf Mk8", "Volkswagen Golf"]],
+    ["vw-passat", "Volkswagen", "Passat", "B8, 2014–2023", "Германия", "Седан", "sedan", 2014, "1.4 TSI", B, 150, 250, 8.4, 220, 5.8, null, P, "7-ст. робот DSG", [4767, 1832, 1456, 2791], null, 1450, 586, 66, ["Volkswagen Passat (B8)", "Volkswagen Passat"]],
+    ["vw-tiguan", "Volkswagen", "Tiguan", "2-е поколение, 2016–2024", "Германия", "Кроссовер", "suv", 2016, "2.0 TSI", B, 180, 320, 7.7, 208, 8.0, null, F, "7-ст. робот DSG", [4486, 1839, 1673, 2681], 200, 1640, 615, 58, ["Volkswagen Tiguan"]],
+    ["vw-touareg", "Volkswagen", "Touareg", "CR, с 2018", "Германия", "Кроссовер", "suv", 2018, "3.0 V6 дизель", D, 249, 600, 6.8, 235, 7.3, null, F, "8-ст. автомат", [4878, 1984, 1717, 2904], 215, 2070, 810, 90, ["Volkswagen Touareg"]],
+    ["vw-id4", "Volkswagen", "ID.4", "с 2020", "Германия", "Кроссовер", "suv", 2020, "Электромотор", E, 204, 310, 8.5, 160, null, 520, Z, "Редуктор", [4584, 1852, 1612, 2765], null, 2124, 543, null, ["Volkswagen ID.4"]],
+    ["skoda-rapid", "Škoda", "Rapid", "2-е поколение, 2020–2022", "Чехия", "Лифтбек", "hatch", 2020, "1.6 бензин", B, 110, 155, 11.4, 189, 6.5, null, P, "6-ст. автомат", [4483, 1706, 1474, 2602], 163, 1235, 530, 55, ["Škoda Rapid (2019)", "Škoda Rapid"]],
+    ["skoda-superb", "Škoda", "Superb", "B8, 2015–2023", "Чехия", "Лифтбек", "sedan", 2015, "2.0 TSI", B, 220, 350, 7.0, 245, 6.9, null, P, "6-ст. робот DSG", [4861, 1864, 1468, 2841], 149, 1505, 625, 66, ["Škoda Superb"]],
+    ["skoda-kodiaq", "Škoda", "Kodiaq", "1-е поколение, 2016–2024", "Чехия", "Кроссовер", "suv", 2016, "2.0 TSI", B, 180, 320, 8.0, 207, 7.7, null, F, "7-ст. робот DSG", [4697, 1882, 1676, 2791], 190, 1700, 720, 60, ["Škoda Kodiaq"]],
+    ["bmw-530i", "BMW", "530i", "G30, 2017–2023", "Германия", "Седан", "sedan", 2017, "2.0 турбо", B, 252, 350, 6.2, 250, 6.4, null, Z, "8-ст. автомат", [4936, 1868, 1479, 2975], null, 1540, 530, 68, ["BMW 5 Series (G30)", "BMW 5 Series"]],
+    ["bmw-x3", "BMW", "X3 xDrive20d", "G01, 2017–2024", "Германия", "Кроссовер", "suv", 2017, "2.0 дизель", D, 190, 400, 8.0, 213, 5.7, null, F, "8-ст. автомат", [4708, 1891, 1676, 2864], 204, 1745, 550, 68, ["BMW X3 (G01)", "BMW X3"]],
+    ["bmw-x5", "BMW", "X5 xDrive30d", "G05, с 2018", "Германия", "Кроссовер", "suv", 2018, "3.0 дизель", D, 286, 650, 6.1, 230, 7.4, null, F, "8-ст. автомат", [4922, 2004, 1745, 2975], 214, 2110, 650, 80, ["BMW X5 (G05)", "BMW X5"]],
+    ["mercedes-e200", "Mercedes-Benz", "E 200", "W214, с 2023", "Германия", "Седан", "sedan", 2023, "2.0 турбо", B, 204, 320, 7.5, 240, 7.1, null, Z, "9-ст. автомат", [4949, 1880, 1468, 2961], null, 1735, 540, 66, ["Mercedes-Benz E-Class (W214)", "Mercedes-Benz E-Class"]],
+    ["mercedes-s450", "Mercedes-Benz", "S 450 4MATIC", "W223, с 2020", "Германия", "Седан", "sedan", 2020, "3.0 турбо", B, 367, 500, 5.1, 250, 8.4, null, F, "9-ст. автомат", [5179, 1954, 1503, 3106], null, 1995, 550, 76, ["Mercedes-Benz S-Class (W223)", "Mercedes-Benz S-Class"]],
+    ["mercedes-glc", "Mercedes-Benz", "GLC 200 4MATIC", "X254, с 2022", "Германия", "Кроссовер", "suv", 2022, "2.0 турбо", B, 204, 320, 7.8, 219, 7.7, null, F, "9-ст. автомат", [4716, 1890, 1640, 2888], null, 1885, 620, 62, ["Mercedes-Benz GLC (X254)", "Mercedes-Benz GLC"]],
+    ["mercedes-g500", "Mercedes-Benz", "G 500", "W463, с 2018", "Германия", "Внедорожник", "suv", 2018, "4.0 V8 битурбо", B, 422, 610, 5.9, 210, 12.8, null, F, "9-ст. автомат", [4817, 1931, 1969, 2890], 241, 2429, 640, 100, ["Mercedes-Benz G-Class (W463)", "Mercedes-Benz G-Class"]],
+    ["audi-a4", "Audi", "A4", "B9, 2015–2024", "Германия", "Седан", "sedan", 2015, "2.0 TFSI", B, 190, 320, 7.3, 241, 6.1, null, P, "7-ст. робот S tronic", [4762, 1847, 1431, 2820], null, 1445, 460, 54, ["Audi A4 (B9)", "Audi A4"]],
+    ["audi-a6", "Audi", "A6 45 TFSI quattro", "C8, с 2018", "Германия", "Седан", "sedan", 2018, "2.0 TFSI", B, 245, 370, 6.0, 250, 7.1, null, F, "7-ст. робот S tronic", [4939, 1886, 1457, 2924], null, 1705, 530, 73, ["Audi A6 (C8)", "Audi A6"]],
+    ["audi-q5", "Audi", "Q5 45 TFSI quattro", "FY, с 2016", "Германия", "Кроссовер", "suv", 2016, "2.0 TFSI", B, 249, 370, 6.3, 240, 7.7, null, F, "7-ст. робот S tronic", [4682, 1893, 1662, 2819], 200, 1795, 520, 70, ["Audi Q5"]],
+    ["audi-q7", "Audi", "Q7 45 TDI", "4M, с 2015", "Германия", "Кроссовер", "suv", 2015, "3.0 V6 дизель", D, 231, 500, 7.1, 229, 7.2, null, F, "8-ст. автомат", [5063, 1970, 1741, 2994], 235, 2095, 865, 85, ["Audi Q7"]],
+    ["porsche-911", "Porsche", "911 Carrera S", "992, с 2019", "Германия", "Купе", "sedan", 2019, "3.0 оппозитный битурбо", B, 450, 530, 3.7, 308, 10.1, null, Z, "8-ст. робот PDK", [4519, 1852, 1300, 2450], null, 1515, 132, 64, ["Porsche 911 (992)", "Porsche 911"]],
+    ["porsche-cayenne", "Porsche", "Cayenne", "E3, с 2017", "Германия", "Кроссовер", "suv", 2017, "3.0 V6 турбо", B, 340, 450, 6.2, 245, 9.4, null, F, "8-ст. автомат", [4918, 1983, 1696, 2895], 210, 1985, 770, 75, ["Porsche Cayenne"]],
+    ["porsche-taycan", "Porsche", "Taycan 4S", "с 2019", "Германия", "Седан", "sedan", 2019, "Два электромотора", E, 530, 640, 4.0, 250, null, 463, F, "2-ст. редуктор", [4963, 1966, 1379, 2900], null, 2220, 407, null, ["Porsche Taycan"]],
+    // Европа
+    ["renault-logan", "Renault", "Logan", "2-е поколение, 2014–2022", "Франция", "Седан", "sedan", 2014, "1.6 бензин", B, 113, 152, 11.9, 175, 7.1, null, P, "5-ст. механика", [4359, 1733, 1517, 2634], 172, 1094, 510, 50, ["Renault Logan", "Dacia Logan"]],
+    ["renault-duster", "Renault", "Duster", "2-е поколение, 2021–2024", "Франция", "Кроссовер", "suv", 2021, "1.3 турбо", B, 150, 250, 10.4, 192, 7.4, null, F, "6-ст. механика", [4341, 1804, 1682, 2673], 210, 1405, 376, 50, ["Renault Duster", "Dacia Duster"]],
+    ["renault-arkana", "Renault", "Arkana", "с 2019", "Франция", "Кроссовер", "suv", 2019, "1.3 турбо", B, 150, 250, 10.5, 191, 7.2, null, F, "Вариатор", [4545, 1820, 1565, 2721], 208, 1450, 409, 50, ["Renault Arkana"]],
+    ["volvo-xc60", "Volvo", "XC60 B5 AWD", "2-е поколение, с 2017", "Швеция", "Кроссовер", "suv", 2017, "2.0 турбо, мягкий гибрид", B, 250, 350, 6.9, 180, 7.8, null, F, "8-ст. автомат", [4708, 1902, 1658, 2865], 216, 1820, 483, 71, ["Volvo XC60"]],
+    ["volvo-xc90", "Volvo", "XC90 B5 AWD", "2-е поколение, с 2015", "Швеция", "Кроссовер", "suv", 2015, "2.0 турбо, мягкий гибрид", B, 250, 350, 7.7, 180, 8.6, null, F, "8-ст. автомат", [4953, 1958, 1776, 2984], 238, 2025, 680, 71, ["Volvo XC90"]],
+    ["land-rover-defender", "Land Rover", "Defender 110 D300", "L663, с 2020", "Великобритания", "Внедорожник", "suv", 2020, "3.0 дизель", D, 300, 650, 6.7, 191, 9.6, null, F, "8-ст. автомат", [5018, 2008, 1967, 3022], 291, 2361, 786, 90, ["Land Rover Defender (L663)", "Land Rover Defender"]],
+    ["range-rover-sport", "Land Rover", "Range Rover Sport P400", "L461, с 2022", "Великобритания", "Кроссовер", "suv", 2022, "3.0 турбо, мягкий гибрид", B, 400, 550, 5.9, 242, 9.8, null, F, "8-ст. автомат", [4946, 2047, 1820, 2997], null, 2310, 647, 80, ["Range Rover Sport (third generation)", "Range Rover Sport"]],
+    // США
+    ["ford-focus", "Ford", "Focus", "3-е поколение, 2011–2019", "США", "Хэтчбек", "hatch", 2011, "1.6 бензин", B, 125, 159, 11.9, 193, 6.6, null, P, "6-ст. робот", [4360, 1823, 1484, 2648], 165, 1280, 277, 55, ["Ford Focus (third generation)", "Ford Focus"]],
+    ["ford-mustang", "Ford", "Mustang GT", "S650, с 2023", "США", "Купе", "sedan", 2023, "5.0 V8", B, 446, 540, 4.9, 250, 12.4, null, Z, "10-ст. автомат", [4811, 1916, 1397, 2720], null, 1770, 383, 61, ["Ford Mustang (seventh generation)", "Ford Mustang"]],
+    ["ford-f-150", "Ford", "F-150", "14-е поколение, с 2020", "США", "Пикап", "suv", 2021, "3.5 V6 EcoBoost", B, 400, 677, 6.0, 170, 11.8, null, F, "10-ст. автомат", [5885, 2029, 1961, 3683], 239, 2300, null, 136, ["Ford F-Series (fourteenth generation)", "Ford F-150"]],
+    ["chevrolet-tahoe", "Chevrolet", "Tahoe", "5-е поколение, с 2020", "США", "Внедорожник", "suv", 2021, "5.3 V8", B, 355, 519, 7.3, 180, 13.3, null, F, "10-ст. автомат", [5351, 2058, 1927, 3071], 203, 2590, 722, 91, ["Chevrolet Tahoe"]],
+    ["jeep-wrangler", "Jeep", "Wrangler Unlimited", "JL, с 2018", "США", "Внедорожник", "suv", 2018, "2.0 турбо", B, 272, 400, 7.6, 177, 10.1, null, F, "8-ст. автомат", [4882, 1894, 1901, 3008], 232, 1990, 548, 81, ["Jeep Wrangler (JL)", "Jeep Wrangler"]],
+    ["tesla-model-y", "Tesla", "Model Y Long Range", "с 2020, обновление 2025", "США", "Кроссовер", "suv", 2020, "Два электромотора", E, null, null, 4.8, 201, null, 586, F, "Редуктор", [4790, 1921, 1624, 2890], 167, 1997, 854, null, ["Tesla Model Y"]],
+    ["tesla-model-s", "Tesla", "Model S", "с 2012, рестайлинг 2021", "США", "Лифтбек", "sedan", 2021, "Два электромотора", E, null, null, 3.2, 250, null, 634, F, "Редуктор", [4970, 1964, 1445, 2960], null, 2069, 793, null, ["Tesla Model S"]],
+    // Китай
+    ["haval-jolion", "Haval", "Jolion", "с 2021", "Китай", "Кроссовер", "suv", 2021, "1.5 турбо", B, 143, 210, 10.5, 180, 7.4, null, P, "7-ст. робот", [4472, 1841, 1619, 2700], 190, 1400, 337, 55, ["Haval Jolion"]],
+    ["haval-f7", "Haval", "F7", "с 2019", "Китай", "Кроссовер", "suv", 2019, "2.0 турбо", B, 190, 340, 9.0, 195, 8.6, null, F, "7-ст. робот", [4620, 1846, 1690, 2725], 190, 1630, null, 64, ["Haval F7"]],
+    ["chery-tiggo-7-pro-max", "Chery", "Tiggo 7 Pro Max", "с 2022", "Китай", "Кроссовер", "suv", 2022, "1.5 турбо", B, 147, 210, 11.5, 186, 7.8, null, P, "Вариатор", [4500, 1842, 1705, 2670], 190, 1500, 475, 51, ["Chery Tiggo 7"]],
+    ["chery-tiggo-8-pro", "Chery", "Tiggo 8 Pro", "с 2021", "Китай", "Кроссовер", "suv", 2021, "1.6 турбо", B, 186, 275, 9.6, 200, 8.4, null, P, "7-ст. робот", [4722, 1860, 1745, 2710], 190, 1595, null, 51, ["Chery Tiggo 8"]],
+    ["omoda-c5", "Omoda", "C5", "с 2022", "Китай", "Кроссовер", "suv", 2022, "1.5 турбо", B, 147, 210, 11.0, 186, 7.4, null, P, "Вариатор", [4400, 1830, 1588, 2630], 190, 1395, 378, 51, ["Omoda 5", "Chery Omoda 5"]],
+    ["geely-coolray", "Geely", "Coolray", "с 2019, рестайлинг 2023", "Китай", "Кроссовер", "suv", 2019, "1.5 турбо", B, 150, 255, 8.4, 190, 6.6, null, P, "7-ст. робот", [4330, 1800, 1609, 2600], 196, 1340, 330, 45, ["Geely Coolray", "Geely Binyue"]],
+    ["geely-atlas", "Geely", "Atlas", "2-е поколение, с 2023", "Китай", "Кроссовер", "suv", 2023, "2.0 турбо", B, 200, 320, 8.6, 200, 8.4, null, F, "8-ст. автомат", [4670, 1900, 1705, 2785], 200, 1730, 528, 55, ["Geely Boyue L", "Geely Atlas"]],
+    ["changan-cs55-plus", "Changan", "CS55 Plus", "с 2021", "Китай", "Кроссовер", "suv", 2021, "1.5 турбо", B, 181, 300, 9.5, 190, 7.4, null, P, "7-ст. робот", [4515, 1865, 1680, 2656], 190, 1520, null, 53, ["Changan CS55 Plus", "Changan CS55"]],
+    ["changan-uni-v", "Changan", "Uni-V", "с 2022", "Китай", "Лифтбек", "sedan", 2022, "1.5 турбо", B, 181, 300, 8.0, 200, 6.6, null, P, "7-ст. робот", [4680, 1838, 1430, 2750], null, 1400, null, 53, ["Changan Uni-V"]],
+    ["byd-seal", "BYD", "Seal AWD", "с 2022", "Китай", "Седан", "sedan", 2022, "Два электромотора", E, 530, 670, 3.8, 180, null, 520, F, "Редуктор", [4800, 1875, 1460, 2920], null, 2185, 400, null, ["BYD Seal"]],
+    ["zeekr-001", "Zeekr", "001", "с 2021", "Китай", "Универсал", "hatch", 2021, "Два электромотора", E, 544, 768, 3.8, 200, null, 580, F, "Редуктор", [4970, 1999, 1560, 3005], null, 2345, 539, null, ["Zeekr 001"]]
+  ].map(car));
+})();
+
 (function () {
   const A = window.CARS;
   const num = v => Number(v).toLocaleString("ru-RU");
@@ -86,60 +184,11 @@ window.CARS = [
   const art = (p, small) => `<div class="art car photo ${small ? "sm" : ""}" data-photo="${p.id}">
       <span class="sil" aria-hidden="true">${silhouette(p, small)}</span></div>`;
 
-  if (typeof document !== "undefined") {
-  const CACHE_KEY = "car-photos-v1", TTL = 7 * 864e5;
-  let cache = {};
-  try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c && Date.now() - c.t < TTL) cache = c.d; } catch {}
-  const save = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), d: cache })); } catch {} };
-  let batch = null;
-
-  // One request for every car: the lead image of each model's English Wikipedia article.
-  function loadAll() {
-    const titles = [...new Set(Object.values(WIKI).flat())];
-    const q = new URLSearchParams({ action: "query", prop: "pageimages", piprop: "thumbnail|name", pithumbsize: "640",
-      redirects: "1", format: "json", formatversion: "2", origin: "*", titles: titles.join("|") });
-    return fetch(`https://en.wikipedia.org/w/api.php?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
-      const alias = {};
-      for (const m of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) alias[m.from] = m.to;
-      const resolve = t => { let x = t, n = 0; while (alias[x] && n++ < 5) x = alias[x]; return x; };
-      const pages = {};
-      for (const pg of j.query?.pages || []) if (pg.thumbnail?.source && pg.pageimage) pages[pg.title] = pg;
-      for (const [id, ts] of Object.entries(WIKI)) {
-        const pg = ts.map(t => pages[resolve(t)]).find(Boolean);
-        cache[id] = pg ? { src: pg.thumbnail.source, file: pg.pageimage } : null;
-      }
-      save();
-    }).catch(() => {});
-  }
-  function photo(id) {
-    if (id in cache) return Promise.resolve(cache[id]);
-    return (batch ||= loadAll()).then(() => cache[id] || null);
-  }
-  function hydrate(el) {
-    if (el.dataset.loaded) return;
-    el.dataset.loaded = "1";
-    const p = A.find(x => x.id === el.dataset.photo);
-    photo(p.id).then(v => {
-      if (!v) return;
-      const img = new Image();
-      img.alt = `${p.brand} ${p.model}`;
-      img.decoding = "async";
-      img.onload = () => { el.classList.add("has-photo"); };
-      img.src = v.src;
-      el.prepend(img);
-      if (!el.classList.contains("sm")) {
-        const a = document.createElement("a");
-        a.className = "photo-credit"; a.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(v.file)}`;
-        a.target = "_blank"; a.rel = "noopener"; a.textContent = "Фото: Wikimedia Commons";
-        a.title = "Автор и лицензия фотографии";
-        el.append(a);
-      }
-    });
-  }
-  const scan = () => document.querySelectorAll("[data-photo]:not([data-loaded])").forEach(hydrate);
-  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener("DOMContentLoaded", scan);
-  }
+  if (window.WikiPhotos) WikiPhotos({
+    key: "car-photos-v2",
+    titles: Object.fromEntries(A.map(c => [c.id, c.wiki || WIKI[c.id] || [`${c.brand} ${c.model}`]])),
+    alt: id => { const c = A.find(x => x.id === id); return `${c.brand} ${c.model}`; }
+  });
 
   window.COMPARE = {
     items: A,
