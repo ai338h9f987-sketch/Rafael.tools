@@ -1,5 +1,6 @@
 /* Photos for catalog cards: the lead image of each item's English Wikipedia article
    (a free-licensed file on Wikimedia Commons). Up to 50 titles per request, cached for a week.
+   Pass files: { id: "Name.jpg" } instead of titles to use exact Wikimedia Commons files.
    Usage: WikiPhotos({ key, titles: { id: ["Article title", "Fallback title"] }, alt: id => "Name" })
    Elements with data-photo="id" get an <img> once it loads; their placeholder stays otherwise. */
 (function () {
@@ -18,7 +19,29 @@
       return fetch(`https://en.wikipedia.org/w/api.php?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status));
     };
 
+    // Exact Commons files: ask for a 500px version of each.
+    function loadFiles() {
+      const all = [...new Set(Object.values(opt.files))].map(f => "File:" + f), chunks = [];
+      for (let i = 0; i < all.length; i += 50) chunks.push(all.slice(i, i + 50));
+      return Promise.all(chunks.map(c => fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ action: "query", prop: "imageinfo",
+        iiprop: "url", iiurlwidth: "500", format: "json", formatversion: "2", origin: "*", titles: c.join("|") })}`)
+        .then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null))).then(results => {
+        const alias = {}, urls = {};
+        for (const j of results) {
+          for (const m of j?.query?.normalized || []) alias[m.from] = m.to;
+          for (const pg of j?.query?.pages || []) { const i = pg.imageinfo?.[0]; if (i) urls[pg.title] = i.thumburl || i.url; }
+        }
+        for (const [id, f] of Object.entries(opt.files)) {
+          const t = "File:" + f, src = urls[alias[t] || t];
+          if (src) cache[id] = { src, file: f };
+          else if (results.every(Boolean)) cache[id] = null;
+        }
+        save();
+      });
+    }
+
     function loadAll() {
+      if (opt.files) return loadFiles();
       const all = [...new Set(Object.values(opt.titles).flat())];
       const chunks = [];
       for (let i = 0; i < all.length; i += 50) chunks.push(all.slice(i, i + 50));
@@ -47,7 +70,7 @@
       if (el.dataset.loaded) return;
       el.dataset.loaded = "1";
       const id = el.dataset.photo;
-      if (!opt.titles[id]) return;
+      if (!(opt.files || opt.titles)[id]) return;
       photo(id).then(v => {
         if (!v) return;
         const img = new Image();

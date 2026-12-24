@@ -626,3 +626,7 @@ main, .site-foot { position: relative; z-index: 2; }
 [hidden] { display: none !important; }
 /* Long names in the search list shorten instead of pushing the key hint out */
 .cmd-row .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Drawn back panel for phones without a photo */
+.art .back { height: 124px; width: auto; filter: drop-shadow(0 12px 14px rgba(0,0,0,.55)); }
+.art.sm .back { height: 88px; }

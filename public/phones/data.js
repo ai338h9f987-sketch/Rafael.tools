@@ -365,19 +365,108 @@ window.PHONES = [
   const unit = (u, d) => v => v == null ? (d || "—") : `${String(v).replace(".", ",")}${u}`;
   const FORM = { Bar: "Моноблок", Foldable: "Складной", Flip: "Раскладушка" };
 
-  const WIKI = {
-    "iphone-17-pro-max": ["iPhone 17 Pro"], "iphone-17-pro": ["iPhone 17 Pro"], "iphone-air": ["iPhone Air"], "iphone-17": ["iPhone 17"],
-    "galaxy-s25-ultra": ["Samsung Galaxy S25"], "galaxy-s25-edge": ["Samsung Galaxy S25 Edge", "Samsung Galaxy S25"], "galaxy-s25": ["Samsung Galaxy S25"],
-    "galaxy-z-fold7": ["Samsung Galaxy Z Fold 7", "Samsung Galaxy Z Fold7"], "galaxy-z-flip7": ["Samsung Galaxy Z Flip 7", "Samsung Galaxy Z Flip7"],
-    "galaxy-a56": ["Samsung Galaxy A56 5G", "Samsung Galaxy A56"], "pixel-10-pro-xl": ["Pixel 10 Pro", "Pixel 10"], "pixel-10-pro": ["Pixel 10 Pro", "Pixel 10"],
-    "pixel-10": ["Pixel 10"], "pixel-9a": ["Pixel 9a"], "oneplus-13": ["OnePlus 13"], "xiaomi-15-ultra": ["Xiaomi 15 Ultra", "Xiaomi 15"],
-    "nothing-phone-3": ["Nothing Phone (3)"]
+  // Photos of the BACK of each phone: files on Wikimedia Commons, checked by eye. A phone without
+  // a good one keeps the drawn back panel below. Models with the same design in another size share a photo.
+  const BACKS = {
+    "iphone-17-pro-max": "Back side Cosmic Orange iPhone 17 Pro Max 2026-08-09 Apple 04.jpg",
+    "iphone-17-pro": "IPhone 17 Pro back.svg",
+    "iphone-16-pro-max": "IPhone 16 Pro Max Desert Titanium Rear.png",
+    "iphone-16-pro": "Back view of iPhone 16 Pro White Titanium.jpg",
+    "iphone-16-plus": "Back view of iPhone 16 Plus Teal.jpg",
+    "iphone-16": "IPhone 16 Ultramarine Rear.png",
+    "iphone-16e": "IPhone 16e black rear view.jpg",
+    "iphone-15-pro-max": "Back view of iPhone 15 Pro Max Natural Titanium.jpg",
+    "iphone-15-pro": "Back view of iPhone 15 Pro Natural titanium.jpg",
+    "iphone-15": "Back view of iPhone 15 blue.jpg",
+    "iphone-14-pro-max": "Back view of iPhone 14 Pro Max Deep Purple.jpg",
+    "iphone-14-pro": "Back of the iPhone 14 Pro.jpg",
+    "iphone-14": "Back view of iPhone 14 Blue.jpg",
+    "iphone-13-pro-max": "Back view of iPhone 13 Pro Max Gold.jpg",
+    "iphone-13-pro": "Back of the iPhone 13 Pro.jpg",
+    "iphone-se-3": "Back of the iPhone SE (3rd generation).jpg",
+    "iphone-11": "Back view of iPhone 11 white.jpg",
+    "iphone-11-pro-max": "Scan of back of iPhone 11 Pro Max Space Grey.jpg",
+    "iphone-xs": "Apple iPhone XS, rear (gold).jpg",
+    "iphone-xr": "Back view of iPhone XR white.jpg",
+    "iphone-x": "Apple iPhone X - back (8111).jpg",
+    "iphone-8": "IPhone 8 silver with white rear.jpg",
+    "iphone-7-plus": "IPhone 7 Plus Black dual camera back.jpg",
+    "iphone-7": "IPhone 7 - A1778 Rose Gold - Back (retouch) (transparent BG no shadow).png",
+    "iphone-se-1": "IPhone SE rose gold rear.png",
+    "iphone-se-2": "Back cover - iPhone SE (2nd generation).jpg",
+    "iphone-6s": "IPhone 6s rear, Space Gray.jpg",
+    "iphone-6": "Apple iPhone 6 (Silver) - Back.jpg",
+    "iphone-5c": "IPhone 5C - back.jpg",
+    "iphone-4s": "IPhone 4s Rear Side.jpg",
+    "iphone-3gs": "IPhone 3G S back.jpg",
+    "iphone-3g": "IPhone 3G rear.jpg",
+    "iphone-2007": "Original iPhone rear.jpg",
+    "galaxy-s25-ultra": "Rear view of the Samsung Galaxy S25 Ultra smartphone.jpg",
+    "galaxy-s24-ultra": "Back view of Samsung Galaxy S24 Ultra Black.jpg",
+    "galaxy-s23-ultra": "Back view of Samsung Galaxy S23 Ultra Green.jpg",
+    "galaxy-s22-ultra": "Back of the Samsung Galaxy S22 Ultra.jpg",
+    "galaxy-s21": "Samsung Galaxy S21 back.jpg",
+    "galaxy-note9": "Rear of a blue Samsung Galaxy Note 9 (Lavender Purple).jpg",
+    "galaxy-s10-plus": "Samsung Galaxy S10+ back side Blue version.jpg",
+    "galaxy-s6": "Samsung Galaxy S6 (Gold Platinum) - Back.jpg",
+    "galaxy-s4": "Samsung Galaxy S4 (White Frost) - Back.jpg",
+    "galaxy-s3": "Samsung Galaxy S III (Titanium Grey) - Back.jpg",
+    "galaxy-s2": "Samsung Galaxy S II black back.jpg",
+    "galaxy-s1": "Samsung Galaxy S (Metallic Black) - Back.jpg",
+    "galaxy-a50": "Samsung Galaxy A50 back.jpg",
+    "galaxy-a35": "Samsung Galaxy A35 5G Phone (Back).jpg",
+    "pixel-10-pro-xl": "Pixel 10 Pro XL back (Moonstone).svg",
+    "pixel-10-pro": "Pixel 10 Pro back (Moonstone).svg",
+    "pixel-10": "Pixel 10 back (Indigo).svg",
+    "pixel-10-pro-fold": "Pixel 10 Pro Fold back (Moonstone).svg",
+    "pixel-9a": "Pixel 9a back.jpg",
+    "pixel-9-pro-xl": "Google Pixel 9 Pro XL (back).jpg",
+    "pixel-8-pro": "Google Pixel 8 Pro back (Bay).svg",
+    "pixel-8": "Google Pixel 8 back (Hazel).svg",
+    "pixel-7-pro": "Google Pixel 7 Pro back (Hazel).svg",
+    "pixel-6-pro": "Google Pixel 6 Pro back (Cloudy White).svg",
+    "pixel-6": "Google Pixel 6 back (Sorta Seafoam).svg",
+    "pixel-5": "Google Pixel 5 back.jpg",
+    "pixel-4": "Pixel 4 back schematic.svg",
+    "nexus-5": "NEXUS 5-back PNr°0412.jpg",
+    "oneplus-7-pro": "Oneplus 7 Pro back 2019.jpg",
+    "oneplus-one": "OnePlus One 64GB Black Back (16228477873).jpg",
+    "redmi-note-10-pro": "Redmi Note 10 Pro Back.jpg",
+    "nothing-phone-2a": "Back of Nothing phone (2a) mock-up.jpg",
+    "honor-400": "Honor 400 backside.jpg",
+    "huawei-mate-60-pro": "Back view of Huawei Mate 60 Pro Black.jpg",
+    "huawei-pura-70-ultra": "Back view of the Huawei Pura 70 Ultra phone.jpg",
+    "oppo-find-x8-pro": "OPPO Find X8 Pro white back.png",
+    "htc-one-m7": "HTC One back 01.JPG",
+    "galaxy-z-flip6": "三星Galaxy Z Flip6.png",
+    "galaxy-z-fold6": "Samsung Galaxy Z Fold6.png",
+    "iphone-15-plus": "Back view of iPhone 15 blue.jpg",
+    "iphone-14-plus": "Back view of iPhone 14 Blue.jpg",
+    "iphone-11-pro": "Scan of back of iPhone 11 Pro Max Space Grey.jpg",
+    "iphone-xs-max": "Apple iPhone XS, rear (gold).jpg",
+    "iphone-6-plus": "Apple iPhone 6 (Silver) - Back.jpg",
+    "iphone-6s-plus": "IPhone 6s rear, Space Gray.jpg",
+    "pixel-9-pro": "Google Pixel 9 Pro XL (back).jpg"
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-photos-v1",
-    titles: Object.fromEntries(P.map(p => [p.id, p.wiki || WIKI[p.id] || [`${p.brand} ${p.model}`]])),
-    alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}`; }
+    key: "phone-backs-v1",
+    files: BACKS,
+    alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}, вид сзади`; }
   });
+
+  // Neutral back panel with as many lenses as the phone has (not a drawing of the real model).
+  function backArt(p) {
+    if (p.form !== "Bar") return "<i></i>";
+    const tele = p.cam.tele ? p.cam.tele.split("+").length : 0, n = Math.min(4, 1 + (p.cam.ultra ? 1 : 0) + tele);
+    const old = p.released < "2016", id = `bk-${p.id}`;
+    const lens = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0b0c0e" stroke="#7a7b82" stroke-width="1"/><circle cx="${x}" cy="${y}" r="${r * .45}" fill="#25324a"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .16}" fill="#cfd6e4"/>`;
+    const spots = n === 1 ? [[14, 15]] : n === 2 ? [[14, 15], [14, 28]] : n === 3 ? [[14, 15], [14, 28], [26, 21.5]] : [[14, 15], [14, 28], [26, 15], [26, 28]];
+    const r = n === 1 ? 4.4 : 5, w = n > 2 ? 29 : 16, h = n > 1 ? 30 : 16;
+    return `<svg class="back" viewBox="0 0 60 120"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5c64"/><stop offset=".55" stop-color="#34353b"/><stop offset="1" stop-color="#1d1e22"/></linearGradient></defs>
+      <rect x="1" y="1" width="58" height="118" rx="${old ? 8 : 11}" fill="url(#${id})" stroke="rgba(255,255,255,.28)"/>
+      ${n > 1 ? `<rect x="6" y="6.5" width="${w}" height="${h}" rx="7" fill="rgba(0,0,0,.28)" stroke="rgba(255,255,255,.12)"/>` : ""}
+      ${spots.map(([x, y]) => lens(x, y, r)).join("")}<circle cx="${n === 3 ? 26 : n === 1 ? 24 : n === 2 ? 27 : 40}" cy="${n === 3 ? 11 : 15}" r="1.7" fill="#fff3d6"/></svg>`;
+  }
 
   window.COMPARE = {
     items: P,
@@ -414,7 +503,7 @@ window.PHONES = [
       ["Камера", `${p.cam.main} Мп${p.cam.zoom > 1 ? ` · зум ${String(p.cam.zoom).replace(".", ",")}×` : ""}`],
       ["Батарея", p.battery ? `${num(p.battery)} мА·ч` : "не раскрыта"]
     ],
-    art: (p, small) => `<div class="art photo phone-photo ${small ? "sm" : ""} ${p.form.toLowerCase()}" data-photo="${p.id}"><span class="sil" aria-hidden="true"><i></i></span></div>`,
+    art: (p, small) => `<div class="art photo phone-photo ${small ? "sm" : ""} ${p.form.toLowerCase()}" data-photo="${p.id}"><span class="sil" aria-hidden="true">${backArt(p)}</span></div>`,
     specs: [
       { group: "Общее", rows: [
         { label: "Цена на старте", val: p => p.priceUSD, fmt: (v, p) => price(p), better: "low" },
