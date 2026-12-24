@@ -1,6 +1,7 @@
 /* Photos for catalog cards: the lead image of each item's English Wikipedia article
    (a free-licensed file on Wikimedia Commons). Up to 50 titles per request, cached for a week.
-   Pass files: { id: "Name.jpg" } instead of titles to use exact Wikimedia Commons files.
+   Pass files: { id: "Name.jpg" } instead of titles to use exact Wikimedia Commons files;
+   crops: { id: [x, y, w, h, degrees] } shows a part of the file, notes: { id: "text" } labels it.
    Usage: WikiPhotos({ key, titles: { id: ["Article title", "Fallback title"] }, alt: id => "Name" })
    Elements with data-photo="id" get an <img> once it loads; their placeholder stays otherwise. */
 (function () {
@@ -19,20 +20,23 @@
       return fetch(`https://en.wikipedia.org/w/api.php?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status));
     };
 
-    // Exact Commons files: ask for a 500px version of each.
+    // Exact Commons files: ask for a 500px version of each, larger when only a part is shown.
     function loadFiles() {
-      const all = [...new Set(Object.values(opt.files))].map(f => "File:" + f), chunks = [];
-      for (let i = 0; i < all.length; i += 50) chunks.push(all.slice(i, i + 50));
-      return Promise.all(chunks.map(c => fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ action: "query", prop: "imageinfo",
-        iiprop: "url", iiurlwidth: "500", format: "json", formatversion: "2", origin: "*", titles: c.join("|") })}`)
+      const chunks = [];
+      for (const big of [false, true]) {
+        const all = [...new Set(Object.keys(opt.files).filter(id => !!opt.crops?.[id] === big).map(id => "File:" + opt.files[id]))];
+        for (let i = 0; i < all.length; i += 50) chunks.push([big, all.slice(i, i + 50)]);
+      }
+      return Promise.all(chunks.map(([big, c]) => fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ action: "query", prop: "imageinfo",
+        iiprop: "url", iiurlwidth: big ? "1280" : "500", format: "json", formatversion: "2", origin: "*", titles: c.join("|") })}`)
         .then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null))).then(results => {
-        const alias = {}, urls = {};
-        for (const j of results) {
+        const alias = {}, urls = [{}, {}];
+        results.forEach((j, n) => {
           for (const m of j?.query?.normalized || []) alias[m.from] = m.to;
-          for (const pg of j?.query?.pages || []) { const i = pg.imageinfo?.[0]; if (i) urls[pg.title] = i.thumburl || i.url; }
-        }
+          for (const pg of j?.query?.pages || []) { const i = pg.imageinfo?.[0]; if (i) urls[+chunks[n][0]][pg.title] = i.thumburl || i.url; }
+        });
         for (const [id, f] of Object.entries(opt.files)) {
-          const t = "File:" + f, src = urls[alias[t] || t];
+          const t = "File:" + f, src = urls[+!!opt.crops?.[id]][alias[t] || t];
           if (src) cache[id] = { src, file: f };
           else if (results.every(Boolean)) cache[id] = null;
         }
@@ -64,6 +68,17 @@
       });
     }
 
+    // The wanted part of a loaded picture as a canvas, turned upright if needed.
+    function cut(img, [x, y, w, h, deg]) {
+      const W = img.naturalWidth, H = img.naturalHeight, sw = w * W, sh = h * H, k = Math.min(1, 600 / Math.max(sw, sh));
+      const c = document.createElement("canvas"), g = c.getContext("2d"), side = deg % 180 !== 0;
+      c.width = Math.round((side ? sh : sw) * k); c.height = Math.round((side ? sw : sh) * k);
+      g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180);
+      g.drawImage(img, x * W, y * H, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k);
+      c.setAttribute("role", "img"); c.setAttribute("aria-label", img.alt);
+      return c;
+    }
+
     const photo = id => id in cache ? Promise.resolve(cache[id]) : (batch ||= loadAll()).then(() => cache[id] || null);
 
     function hydrate(el) {
@@ -76,11 +91,14 @@
       const giveUp = () => el.classList.remove("photo-wait");
       photo(id).then(v => {
         if (!v) return giveUp();
-        const img = new Image();
+        const img = new Image(), crop = opt.crops?.[id];
         img.alt = opt.alt(id);
         img.decoding = "async";
         img.loading = "lazy";
-        img.onload = () => el.classList.add("has-photo");
+        img.onload = () => {
+          if (crop) img.replaceWith(cut(img, crop));
+          el.classList.add("has-photo");
+        };
         // Wikimedia answers "too many requests" when a page of photos loads at once: try again a few times.
         let tries = 0;
         img.onerror = () => { if (tries >= 4) giveUp(); else setTimeout(() => { img.loading = "eager"; img.src = v.src + (v.src.includes("?") ? "&" : "?") + "retry=" + tries; }, 2500 * 2 ** tries++ + Math.random() * 2000); };
@@ -94,6 +112,8 @@
           a.textContent = "Фото: Wikimedia Commons";
           a.title = "Автор и лицензия фотографии";
           el.append(a);
+          const note = opt.notes?.[id];
+          if (note) { const n = document.createElement("span"); n.className = "photo-note"; n.textContent = "На фото: " + note; el.append(n); }
         }
       });
     }
