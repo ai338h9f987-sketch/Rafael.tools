@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Расшифровка VIN · Rafael.tools</title>
+  <meta name="claude:search" content="Расшифровка VIN-кода автомобиля: страна и производитель по первым трём знакам WMI, модельный год по десятому знаку, проверка контрольной цифры, разбор VIN по частям.">
+  <meta name="description" content="Расшифровка VIN: страна, производитель, модельный год, контрольная цифра и разбор номера по частям.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .code-input { font-family: var(--mono) !important; font-size: clamp(16px, 5vw, 26px) !important; letter-spacing: .04em; text-transform: uppercase; min-height: 60px !important; text-align: center; }
+    .cells { display: grid; grid-template-columns: repeat(17, minmax(0, 1fr)); gap: 4px; margin-top: 16px; }
+    .cell { display: grid; place-items: center; aspect-ratio: 3/4; max-height: 60px; width: 100%; border-radius: 8px; border: 1px solid var(--line-2); font: 600 clamp(12px, 2.6vw, 20px) var(--mono); background: rgba(255,255,255,.04); }
+    .c-wmi { color: #ffb347; border-color: rgba(255,179,71,.5); } .c-vds { color: #ff8a6b; border-color: rgba(255,107,74,.45); }
+    .c-chk { color: #fff; border-color: #fff; } .c-year { color: #7dd3fc; border-color: rgba(125,211,252,.5); }
+    .c-plant { color: #86efac; border-color: rgba(134,239,172,.45); } .c-ser { color: #d4d4d5; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid currentColor; background: currentColor; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Расшифровка <span class="warm-word">VIN</span></h1>
+      <p class="page-sub">Введите 17 знаков VIN. Узнайте страну, производителя, модельный год и проверьте контрольную цифру.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel glass">
+      <label><span class="field-label" id="count">VIN, 17 знаков</span>
+      <input class="inp code-input" id="vin" maxlength="24" value="1HGCM82633A004352" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+      <div class="cells" id="cells"></div>
+      <div class="legend">
+        <span class="c-wmi"><i></i>1–3: производитель</span><span class="c-vds"><i></i>4–8: модель и двигатель</span><span class="c-chk"><i></i>9: контрольная цифра</span>
+        <span class="c-year"><i></i>10: модельный год</span><span class="c-plant"><i></i>11: завод</span><span class="c-ser"><i></i>12–17: серийный номер</span>
+      </div>
+      <p class="verdict-line" id="msg" role="status"></p>
+      <div class="btn-row">
+        <button class="ghost-pill flat" type="button" data-ex="1HGCM82633A004352">Пример: США</button>
+        <button class="ghost-pill flat" type="button" data-ex="WVWZZZ1JZXW000001">Пример: Европа</button>
+        <button class="ghost-pill flat" type="button" id="clear">Очистить</button>
+      </div>
+    </div>
+    <div class="panel"><h2>Что удалось узнать</h2><div class="stats" id="out"></div></div>
+    <div class="panel">
+      <h2>Модель и двигатель из базы NHTSA</h2>
+      <p class="small muted" style="margin:0">Открытая база дорожного ведомства США. Подробно отвечает только по машинам, которые выпускались для рынка США. При нажатии VIN отправляется на сервер vpic.nhtsa.dot.gov.</p>
+      <div class="btn-row"><button class="keycap sm" type="button" id="nhtsa">Запросить данные</button></div>
+      <div class="stats" id="nh-out" style="margin-top:14px"></div>
+      <p class="verdict-line" id="nh-msg" role="status"></p>
+    </div>
+    <div class="panel"><h2>Где искать VIN</h2>
+      <p class="note" style="margin:0">Под лобовым стеклом со стороны водителя, на табличке в проёме двери, на кузове под капотом и в техпаспорте. В VIN не бывает букв I, O и Q: их легко спутать с 1 и 0. Расшифровка не показывает аварии, пробег, залог и угон, для этого нужна платная проверка истории.</p></div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const ALPH = "ABCDEFGHJKLMNPRSTUVWXYZ1234567890";
+    // Country by the first two characters (ISO 3780): [first char, from, to, country]
+    const C = `A A H ЮАР|J A 0 Япония|K F K Израиль|K L R Южная Корея|L A 0 Китай|M A E Индия|M F K Индонезия|M L R Таиланд|N A E Иран|N F K Пакистан|N L R Турция|P A E Филиппины|P L R Малайзия|R F K Тайвань|R L R Вьетнам|S A M Великобритания|S N T Германия|S U Z Польша|T A H Швейцария|T J P Чехия|T R V Венгрия|T W 1 Португалия|U H M Дания|U N T Ирландия|U U Z Румыния|U 5 7 Словакия|V A E Австрия|V F R Франция|V S W Испания|V 3 5 Хорватия|W A 0 Германия|X A E Болгария|X F K Греция|X L R Нидерланды|X S W Россия и страны СНГ|X 3 0 Россия|Y A E Бельгия|Y F K Финляндия|Y S W Швеция|Y 3 5 Беларусь|Y 6 0 Украина|Z A R Италия|1 A 0 США|2 A 0 Канада|3 A W Мексика|4 A 0 США|5 A 0 США|6 A W Австралия|7 A E Новая Зеландия|7 F 0 США|8 A E Аргентина|8 F K Чили|9 A E Бразилия|9 F K Колумбия|9 3 9 Бразилия`
+      .split("|").map(r => { const [a, b, c, ...n] = r.split(" "); return [a, b, c, n.join(" ")]; });
+    // Common manufacturer codes; three characters first, then two.
+    const M = {
+      WBA:"BMW", WBS:"BMW M", WBY:"BMW (электро и гибриды)", WBX:"BMW (кроссоверы)", "5UX":"BMW (завод в США)", "5YM":"BMW M (завод в США)", "4US":"BMW (завод в США)", WMW:"Mini",
+      WDB:"Mercedes-Benz", WDD:"Mercedes-Benz", WDC:"Mercedes-Benz (внедорожники)", WDF:"Mercedes-Benz (фургоны)", W1K:"Mercedes-Benz", W1N:"Mercedes-Benz (внедорожники)", W1V:"Mercedes-Benz (фургоны)", "4JG":"Mercedes-Benz (завод в США)", "55S":"Mercedes-Benz (завод в США)", WME:"Smart",
+      WAU:"Audi", WA1:"Audi (кроссоверы)", WUA:"Audi Sport", TRU:"Audi (завод в Венгрии)", WVW:"Volkswagen", WVG:"Volkswagen (кроссоверы)", WV1:"Volkswagen (коммерческие)", WV2:"Volkswagen (фургоны)", "3VW":"Volkswagen (завод в Мексике)", "1VW":"Volkswagen (завод в США)", XW8:"Volkswagen Group (завод в России)",
+      WP0:"Porsche", WP1:"Porsche (кроссоверы)", W0L:"Opel", W0V:"Opel", WF0:"Ford (Германия)", TMB:"Škoda", TMA:"Hyundai (завод в Чехии)", VSS:"SEAT", SAL:"Land Rover", SAJ:"Jaguar", SAD:"Jaguar", SCA:"Rolls-Royce", SCB:"Bentley", SCF:"Aston Martin", SCC:"Lotus", SHH:"Honda (завод в Великобритании)", SHS:"Honda (завод в Великобритании)", SJN:"Nissan (завод в Великобритании)", SB1:"Toyota (завод в Великобритании)",
+      VF1:"Renault", VF3:"Peugeot", VF7:"Citroën", VF8:"Matra", VNK:"Toyota (завод во Франции)", UU1:"Dacia", U5Y:"Kia (завод в Словакии)", U6Y:"Kia (завод в Словакии)", ZFA:"Fiat", ZFF:"Ferrari", ZHW:"Lamborghini", ZAR:"Alfa Romeo", ZAM:"Maserati", YV1:"Volvo", YV4:"Volvo (кроссоверы)", YV2:"Volvo Trucks", YS3:"Saab", YS2:"Scania",
+      JHM:"Honda", JHL:"Honda", JTD:"Toyota", JTE:"Toyota", JTM:"Toyota", JTN:"Toyota", JTH:"Lexus", JTJ:"Lexus", JN1:"Nissan", JN8:"Nissan", JNK:"Infiniti", JM1:"Mazda", JMZ:"Mazda", JM3:"Mazda", JF1:"Subaru", JF2:"Subaru", JMB:"Mitsubishi", JA3:"Mitsubishi", JA4:"Mitsubishi", JSA:"Suzuki", JS2:"Suzuki", JS3:"Suzuki",
+      KMH:"Hyundai", KM8:"Hyundai (кроссоверы)", "5NP":"Hyundai (завод в США)", "5NM":"Hyundai (завод в США)", KNA:"Kia", KND:"Kia (кроссоверы)", KNE:"Kia", "5XY":"Kia или Hyundai (завод в США)", "5XX":"Kia (завод в США)", KMT:"Genesis", KL1:"GM Korea (Chevrolet)", KLA:"GM Korea (Daewoo)", KPT:"SsangYong", Z94:"Hyundai или Kia (завод в России)",
+      "1HG":"Honda (завод в США)", "2HG":"Honda (завод в Канаде)", "19X":"Honda (завод в США)", "5FN":"Honda (завод в США)", "5J6":"Honda (завод в США)", "19U":"Acura", "5J8":"Acura", "2T1":"Toyota (завод в Канаде)", "2T3":"Toyota (завод в Канаде)", "4T1":"Toyota (завод в США)", "4T3":"Toyota (завод в США)", "5TD":"Toyota (завод в США)", "5TF":"Toyota (завод в США)", "5YF":"Toyota (завод в США)", "2T2":"Lexus (завод в Канаде)", "58A":"Lexus (завод в США)", "1N4":"Nissan (завод в США)", "5N1":"Nissan (завод в США)", "3N1":"Nissan (завод в Мексике)", "4S3":"Subaru (завод в США)", "4S4":"Subaru (завод в США)",
+      "1G1":"Chevrolet", "1GC":"Chevrolet (пикапы)", "1GN":"Chevrolet (внедорожники)", "2G1":"Chevrolet (завод в Канаде)", "3GN":"Chevrolet (завод в Мексике)", "1G6":"Cadillac", "1GY":"Cadillac (внедорожники)", "1GT":"GMC", "1GK":"GMC", "1G4":"Buick", "1FA":"Ford", "1FM":"Ford (внедорожники)", "1FT":"Ford (пикапы)", "2FM":"Ford (завод в Канаде)", "3FA":"Ford (завод в Мексике)", "1ZV":"Ford (Mustang)", "1LN":"Lincoln", "5LM":"Lincoln", "1C3":"Chrysler", "1C4":"Jeep, Dodge или Chrysler", "1C6":"Ram", "1J4":"Jeep", "1J8":"Jeep", "2C3":"Chrysler или Dodge (завод в Канаде)", "5YJ":"Tesla", "7SA":"Tesla", LRW:"Tesla (завод в Китае)", XP7:"Tesla (завод в Германии)",
+      LSV:"SAIC Volkswagen", LFV:"FAW-Volkswagen", LGX:"BYD", LC0:"BYD", LB3:"Geely", L6T:"Geely", LVV:"Chery", LVT:"Chery", LGW:"Great Wall (Haval)", LSJ:"SAIC (MG)", LS5:"Changan", LS4:"Changan", LFP:"FAW", LVS:"Changan Ford", LBE:"Beijing Hyundai", LVH:"Dongfeng Honda", LBV:"BMW Brilliance",
+      XTA:"Lada (АвтоВАЗ)", XTT:"УАЗ", XTH:"ГАЗ", X96:"ГАЗ", X7L:"Renault (завод в России)", X4X:"BMW (Автотор, Россия)", XWE:"Kia (Автотор, Россия)", XWB:"UzDaewoo / Ravon (Узбекистан)", XW7:"Toyota (завод в России)", Z8N:"Nissan (завод в России)", NMT:"Toyota (завод в Турции)", NM0:"Ford Otosan (Турция)", NLH:"Hyundai (завод в Турции)", NM4:"Tofaş (Fiat, Турция)", MAL:"Hyundai (завод в Индии)", MA3:"Maruti Suzuki", NAA:"Iran Khodro", NAS:"SAIPA",
+      "9BW":"Volkswagen (Бразилия)", "9BG":"Chevrolet (Бразилия)", "6T1":"Toyota (Австралия)",
+      JT:"Toyota", JN:"Nissan", JH:"Honda", JM:"Mazda", JF:"Subaru", JS:"Suzuki", KM:"Hyundai", KN:"Kia", "1G":"General Motors", "1F":"Ford", "1H":"Honda (завод в США)", "1N":"Nissan (завод в США)", "4T":"Toyota (завод в США)", "5T":"Toyota (завод в США)", "2T":"Toyota (завод в Канаде)" };
+    const YEARS = "ABCDEFGHJKLMNPRSTVWXY123456789";
+    const VAL = {}; "ABCDEFGH".split("").forEach((c, i) => VAL[c] = i + 1); "JKLMN".split("").forEach((c, i) => VAL[c] = i + 1);
+    VAL.P = 7; VAL.R = 9; "STUVWXYZ".split("").forEach((c, i) => VAL[c] = i + 2); for (let i = 0; i < 10; i++) VAL[i] = i;
+    const WGT = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+    const CYR = { "А":"A","В":"B","С":"C","Е":"E","Н":"H","К":"K","М":"M","Р":"P","Т":"T","Х":"X","У":"Y" };
+    const clean = s => [...s.toUpperCase()].map(c => CYR[c] || c).join("").replace(/[^A-Z0-9]/g, "").slice(0, 17);
+    const cls = i => i < 3 ? "c-wmi" : i < 8 ? "c-vds" : i === 8 ? "c-chk" : i === 9 ? "c-year" : i === 10 ? "c-plant" : "c-ser";
+    const country = v => { const p = ALPH.indexOf(v[1]); return C.find(([a, b, c]) => a === v[0] && p >= ALPH.indexOf(b) && p <= ALPH.indexOf(c))?.[3]; };
+    const check = v => { const r = [...v].reduce((s, c, i) => s + (VAL[c] ?? 0) * WGT[i], 0) % 11; return r === 10 ? "X" : String(r); };
+    const stat = (k, v, d = "", hot = false) => `<div class="stat ${hot ? "hot" : ""}"><div class="k">${k}</div><div class="v">${Site.esc(v)}</div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
+    let vin = "";
+
+    function years(v) {
+      const i = YEARS.indexOf(v[9]); if (i < 0) return [];
+      const all = [1980 + i, 2010 + i].filter(y => y <= new Date().getFullYear() + 1);
+      // North American cars: a letter in position 7 means 2010 or later.
+      if (/[1-5]/.test(v[0]) && all.length > 1) return [/[A-Z]/.test(v[6]) ? all[1] : all[0]];
+      return all;
+    }
+    function render() {
+      vin = clean($("#vin").value);
+      $("#count").textContent = `VIN, 17 знаков · введено ${vin.length}`;
+      $("#cells").innerHTML = Array.from({ length: 17 }, (_, i) => `<span class="cell ${cls(i)}">${vin[i] || ""}</span>`).join("");
+      $("#nh-out").innerHTML = ""; $("#nh-msg").textContent = "";
+      const bad = [...new Set(vin.match(/[IOQ]/g) || [])];
+      const full = vin.length === 17 && !bad.length;
+      $("#nhtsa").disabled = !full;
+      const north = /[1-5]/.test(vin[0] || "");
+      const out = [];
+      if (vin.length >= 2) out.push(stat("Страна сборки или регистрации кода", country(vin) || "Нет в таблице", `код ${vin.slice(0, 2)}`));
+      if (vin.length >= 3) { const m = M[vin.slice(0, 3)] || M[vin.slice(0, 2)]; out.push(stat("Производитель", m || "Нет в таблице", `код WMI ${vin.slice(0, 3)}${vin[2] === "9" ? ", мелкосерийный производитель" : ""}`, !!m)); }
+      if (vin.length >= 10) {
+        const y = years(vin);
+        out.push(stat("Модельный год", y.length ? y.join(" или ") : "Не указан", y.length ? (north ? `код ${vin[9]}` : `код ${vin[9]}. Европейские и японские марки не всегда пишут здесь год, сверьте с техпаспортом`) : `знак ${vin[9]} не означает год`, !!y.length));
+      }
+      if (vin.length >= 11) out.push(stat("Завод", vin[10], "у каждой марки свои обозначения"));
+      if (vin.length === 17) {
+        const ok = check(vin) === vin[8];
+        out.push(stat("Контрольная цифра", ok ? "Совпадает" : "Не совпадает", ok ? "ошибки в наборе не найдены" : north ? `должно быть ${check(vin)}, а указано ${Site.esc(vin[8])}` : "для этого региона она не обязательна", ok));
+        out.push(stat("Серийный номер", vin.slice(11)));
+      }
+      $("#out").innerHTML = out.join("") || `<p class="muted">Введите хотя бы первые два знака.</p>`;
+      const ok = full && check(vin) === vin[8];
+      $("#msg").textContent = bad.length ? `В VIN не бывает букв I, O и Q. Проверьте: ${bad.join(", ")}.`
+        : !vin.length ? "" : vin.length < 17 ? `Не хватает знаков: ${17 - vin.length}.`
+        : ok ? "VIN записан верно." : north ? "Контрольная цифра не сходится: скорее всего, в номере опечатка." : "Все 17 знаков на месте.";
+    }
+    $("#vin").addEventListener("input", render);
+    $("#clear").addEventListener("click", () => { $("#vin").value = ""; render(); $("#vin").focus(); });
+    document.addEventListener("click", e => { const b = e.target.closest("[data-ex]"); if (b) { $("#vin").value = b.dataset.ex; render(); } });
+    $("#nhtsa").addEventListener("click", async () => {
+      const asked = vin; $("#nh-msg").textContent = "Запрашиваю…"; $("#nh-out").innerHTML = "";
+      try {
+        const r = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(asked)}?format=json`);
+        if (!r.ok) throw 0;
+        const d = (await r.json()).Results?.[0] || {};
+        if (asked !== vin) return;
+        const F = [["Марка", "Make"], ["Модель", "Model"], ["Модельный год", "ModelYear"], ["Комплектация", "Trim"], ["Кузов", "BodyClass"], ["Объём двигателя, л", "DisplacementL"], ["Цилиндры", "EngineCylinders"], ["Мощность, л.с.", "EngineHP"], ["Топливо", "FuelTypePrimary"], ["Привод", "DriveType"], ["Коробка", "TransmissionStyle"], ["Город завода", "PlantCity"], ["Страна завода", "PlantCountry"]];
+        const rows = F.filter(([, k]) => d[k] && d[k] !== "Not Applicable");
+        $("#nh-out").innerHTML = rows.map(([n, k]) => stat(n, d[k])).join("");
+        $("#nh-msg").textContent = rows.length ? "Источник: NHTSA vPIC. Данные на английском." : "В базе NHTSA нет данных по этому VIN.";
+      } catch { if (asked === vin) $("#nh-msg").textContent = "Не удалось связаться с базой NHTSA. Проверьте интернет и попробуйте позже."; }
+    });
+    render();
+  }
+  </script>
+</body>
+</html>

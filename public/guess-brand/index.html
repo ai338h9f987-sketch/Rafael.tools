@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Угадай марку · Rafael.tools</title>
+  <meta name="claude:search" content="Автомобильная викторина: угадай марку по году и стране, штаб-квартире, основателям и моделям. 10 вопросов, подсказки и рекорд.">
+  <meta name="description" content="Викторина: угадайте автомобильную марку по стране, году, городу и моделям.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .clues { display: grid; gap: 10px; }
+    .clue { display: flex; gap: 14px; padding: 13px 16px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+    .clue span { flex: none; width: 104px; color: var(--muted); font-size: 14px; } .clue b { font-weight: 600; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Угадай <span class="warm-word">марку</span></h1>
+      <p class="page-sub">10 вопросов об автомобильных марках. Отвечайте сразу или откройте подсказку, но она стоит очко.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel game">
+      <div class="game-top"><span id="q"></span><span id="pts"></span><span id="best"></span></div>
+      <div id="play">
+        <div class="clues" id="clues"></div>
+        <div class="opts" id="opts"></div>
+        <p class="verdict-line" id="v" role="status"></p>
+        <div class="btn-row"><button class="ghost-pill flat" type="button" id="hint"></button><button class="keycap" type="button" id="next" hidden>Дальше</button></div>
+      </div>
+      <div class="center" id="end" hidden><div class="big-num warm" id="score"></div><p id="end-text" class="muted"></p><button class="keycap" type="button" id="again">Сыграть ещё</button></div>
+    </div>
+    <p class="note center">Факты взяты из раздела <a href="../car-brands/">История автомарок</a>.</p>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="../car-brands/data.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { shuffle, esc, store } = Site, N = 10;
+    // Never let a clue contain the answer itself.
+    const mask = (t, b) => b.name.split(/[\s()]+/).filter(w => w.length > 2).reduce((s, w) => s.replaceAll(w, "•••"), t);
+    const CL = [["Основана", b => `${b.year}, ${b.country}`], ["Штаб-квартира", b => b.hq], ["Основатели", b => b.founders], ["Модели", b => b.models.slice(0, 3).join(", ")]];
+    let deck, i, pts, shown, cur, done;
+    function start() { deck = shuffle(BRANDS).slice(0, N); i = 0; pts = 0; $("#play").hidden = false; $("#end").hidden = true; ask(); }
+    function ask() {
+      cur = deck[i]; shown = 1; done = false;
+      const near = shuffle(BRANDS.filter(b => b !== cur && b.country === cur.country)), far = shuffle(BRANDS.filter(b => b.country !== cur.country));
+      $("#opts").innerHTML = shuffle([cur, ...[...near, ...far].slice(0, 3)]).map(b => `<button class="opt" type="button">${esc(b.name)}</button>`).join("");
+      $("#v").textContent = ""; $("#next").hidden = true; clues(); top();
+    }
+    const top = () => { $("#q").innerHTML = `Вопрос <b>${i + 1}</b> из ${N}`; $("#pts").innerHTML = `Очки: <b>${pts}</b>`; $("#best").innerHTML = `Рекорд: <b>${store.get("brand-best", 0)}</b> из ${N * 4}`; };
+    function clues() {
+      $("#clues").innerHTML = CL.slice(0, shown).map(([n, f]) => `<div class="clue"><span>${n}</span><b>${esc(mask(f(cur), cur))}</b></div>`).join("");
+      $("#hint").hidden = done || shown >= CL.length; $("#hint").textContent = `Подсказка (−1 очко, сейчас ${5 - shown})`;
+    }
+    $("#hint").addEventListener("click", () => { shown++; clues(); });
+    $("#opts").addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b || done) return; done = true;
+      const ok = b.textContent === cur.name, got = ok ? 5 - shown : 0; pts += got;
+      $("#opts").querySelectorAll(".opt").forEach(o => { o.disabled = true; if (o.textContent === cur.name) o.classList.add("ok"); }); if (!ok) b.classList.add("bad");
+      $("#v").innerHTML = `<b>${ok ? `Верно, +${got}` : `Это ${esc(cur.name)}`}.</b> ${esc(cur.text)}`;
+      shown = CL.length; clues(); top(); $("#next").hidden = false; $("#next").textContent = i + 1 < N ? "Дальше" : "Результат"; $("#next").focus({ preventScroll: true });
+    });
+    $("#next").addEventListener("click", () => {
+      if (++i < N) return ask();
+      const best = store.get("brand-best", 0); if (pts > best) store.set("brand-best", pts);
+      i = N - 1; top(); $("#play").hidden = true; $("#end").hidden = false; $("#score").textContent = `${pts} из ${N * 4}`;
+      $("#end-text").textContent = pts > best ? "Новый рекорд!" : pts >= 30 ? "Отличный результат." : pts >= 18 ? "Хорошо, но можно лучше." : "Загляните в историю автомарок и попробуйте ещё раз.";
+    });
+    $("#again").addEventListener("click", start);
+    start();
+  }
+  </script>
+</body>
+</html>

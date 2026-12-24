@@ -139,7 +139,13 @@ window.CARS = [
     ["changan-cs55-plus", "Changan", "CS55 Plus", "с 2021", "Китай", "Кроссовер", "suv", 2021, "1.5 турбо", B, 181, 300, 9.5, 190, 7.4, null, P, "7-ст. робот", [4515, 1865, 1680, 2656], 190, 1520, null, 53, ["Changan CS55 Plus", "Changan CS55"]],
     ["changan-uni-v", "Changan", "Uni-V", "с 2022", "Китай", "Лифтбек", "sedan", 2022, "1.5 турбо", B, 181, 300, 8.0, 200, 6.6, null, P, "7-ст. робот", [4680, 1838, 1430, 2750], null, 1400, null, 53, ["Changan Uni-V"]],
     ["byd-seal", "BYD", "Seal AWD", "с 2022", "Китай", "Седан", "sedan", 2022, "Два электромотора", E, 530, 670, 3.8, 180, null, 520, F, "Редуктор", [4800, 1875, 1460, 2920], null, 2185, 400, null, ["BYD Seal"]],
-    ["zeekr-001", "Zeekr", "001", "с 2021", "Китай", "Универсал", "hatch", 2021, "Два электромотора", E, 544, 768, 3.8, 200, null, 580, F, "Редуктор", [4970, 1999, 1560, 3005], null, 2345, 539, null, ["Zeekr 001"]]
+    ["zeekr-001", "Zeekr", "001", "с 2021", "Китай", "Универсал", "hatch", 2021, "Два электромотора", E, 544, 768, 3.8, 200, null, 580, F, "Редуктор", [4970, 1999, 1560, 3005], null, 2345, 539, null, ["Zeekr 001"]],
+    // Ещё модели; null = точных данных нет
+    ["nissan-leaf", "Nissan", "Leaf 40 кВт·ч", "ZE1, 2017–2025", "Япония", "Хэтчбек", "hatch", 2017, "Электромотор", E, 150, 320, 7.9, 144, null, 270, P, "Редуктор", [4490, 1788, 1540, 2700], 150, 1580, 435, null, ["Nissan Leaf"]],
+    ["bmw-i4", "BMW", "i4 eDrive40", "G26, с 2021", "Германия", "Лифтбек", "hatch", 2021, "Электромотор", E, 340, 430, 5.7, 190, null, 590, Z, "Редуктор", [4783, 1852, 1448, 2856], 125, 2050, 470, null, ["BMW i4"]],
+    ["mercedes-g63", "Mercedes-Benz", "AMG G 63", "W463, с 2018", "Германия", "Внедорожник", "suv", 2018, "4.0 V8 битурбо", B, 585, 850, 4.5, 220, 13.1, null, F, "9-ст. автомат", [4873, 1984, 1966, 2890], null, 2560, null, 100, ["Mercedes-AMG G63", "Mercedes-Benz G-Class"]],
+    ["chevrolet-cobalt", "Chevrolet", "Cobalt", "2-е поколение, с 2011", "США", "Седан", "sedan", 2011, "1.5 бензин", B, 106, 134, 11.7, 170, 6.5, null, P, "5-ст. механика", [4479, 1735, 1514, 2620], 160, 1146, 545, 47, ["Chevrolet Cobalt (international)", "Chevrolet Cobalt"]],
+    ["byd-atto-3", "BYD", "Atto 3 (Yuan Plus)", "с 2022", "Китай", "Кроссовер", "suv", 2022, "Электромотор", E, 204, 310, 7.3, 160, null, 420, P, "Редуктор", [4455, 1875, 1615, 2720], 175, 1750, 440, null, ["BYD Atto 3", "BYD Yuan Plus"]]
   ].map(car));
 })();
 
@@ -185,7 +191,7 @@ window.CARS = [
       <span class="sil" aria-hidden="true">${silhouette(p, small)}</span></div>`;
 
   if (window.WikiPhotos) WikiPhotos({
-    key: "car-photos-v2",
+    key: "car-photos-v2b",
     titles: Object.fromEntries(A.map(c => [c.id, c.wiki || WIKI[c.id] || [`${c.brand} ${c.model}`]])),
     alt: id => { const c = A.find(x => x.id === id); return `${c.brand} ${c.model}`; }
   });
@@ -209,7 +215,7 @@ window.CARS = [
       { id: "new", label: "Сначала новые", cmp: (a, b) => b.from - a.from },
       { id: "power", label: "Самые мощные", cmp: (a, b) => (b.power ?? 0) - (a.power ?? 0) },
       { id: "fast", label: "Быстрый разгон", cmp: (a, b) => a.accel - b.accel },
-      { id: "eco", label: "Экономичные", cmp: (a, b) => (a.fuel ?? 0) - (b.fuel ?? 0) },
+      { id: "eco", label: "Экономичные", cmp: (a, b) => (a.fuel ?? (a.range ? 0 : 99)) - (b.fuel ?? (b.range ? 0 : 99)) },
       { id: "trunk", label: "Большой багажник", cmp: (a, b) => (b.trunk ?? 0) - (a.trunk ?? 0) }
     ],
     name: p => `${p.brand} ${p.model}`,
@@ -220,7 +226,7 @@ window.CARS = [
     keys: p => [
       ["Мощность", p.power ? `${p.power} л.с.` : "—"],
       ["0–100 км/ч", `${dec(p.accel)} с`],
-      [p.fuel != null ? "Расход" : "Запас хода", p.fuel != null ? `${dec(p.fuel)} л/100 км` : `${p.range} км`],
+      [p.range ? "Запас хода" : "Расход", p.range ? `${p.range} км` : p.fuel != null ? `${dec(p.fuel)} л/100 км` : "—"],
       ["Привод", `${p.drive}, ${p.gearbox.toLowerCase()}`]
     ],
     art,

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Генератор градиентов · Rafael.tools</title>
+  <meta name="claude:search" content="Генератор градиентов: линейный, радиальный и конический, до шести цветов, угол и позиции, готовый код CSS, скачивание PNG, готовые палитры.">
+  <meta name="description" content="Генератор CSS-градиентов: линейный, радиальный, конический. Готовый код и PNG.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .prev { height: clamp(220px, 40vw, 380px); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+    .stop { display: grid; grid-template-columns: 44px 96px minmax(0,1fr) 48px 36px; gap: 10px; align-items: center; }
+    .stop .inp { padding: 8px; font-size: 14px !important; } .stop output { font: 500 13px var(--mono); color: var(--muted); text-align: right; }
+    .stop .icon-btn:disabled { opacity: .3; cursor: default; }
+    .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .presets button { height: 64px; border-radius: 12px; border: 1px solid var(--line-2); cursor: pointer; }
+    .presets button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    pre.css { margin: 0; padding: 16px; border-radius: 12px; background: rgba(0,0,0,.4); border: 1px solid var(--line); font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 480px) { .stop { grid-template-columns: 44px 84px minmax(0,1fr) 34px; } .stop output { display: none; } }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Генератор <span class="warm-word">градиентов</span></h1>
+      <p class="page-sub">Соберите градиент до 6 цветов и скопируйте готовый CSS или скачайте картинку.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel"><div class="prev" id="prev" role="img" aria-label="Предпросмотр градиента"></div>
+      <div class="btn-row"><button class="keycap" type="button" id="copy">Копировать CSS</button><button class="ghost-pill flat" type="button" id="rnd">Случайный</button><button class="ghost-pill flat" type="button" id="rev">Развернуть</button><button class="ghost-pill flat" type="button" id="png">Скачать PNG</button></div>
+    </div>
+    <div class="row two">
+      <div class="panel"><h2>Цвета</h2><div class="stack" id="stops"></div><div class="btn-row"><button class="ghost-pill flat" type="button" id="add">+ Добавить цвет</button></div></div>
+      <div class="panel"><h2>Вид</h2>
+        <div class="seg" id="type"><button type="button" data-v="linear" aria-pressed="true">Линейный</button><button type="button" data-v="radial" aria-pressed="false">Радиальный</button><button type="button" data-v="conic" aria-pressed="false">Конический</button></div>
+        <label id="ang-row" style="display:block;margin-top:18px"><span class="field-label">Угол: <output id="ang-out"></output></span><input type="range" id="ang" min="0" max="360" value="120"></label>
+        <h3 style="margin-top:20px">Код CSS</h3><pre class="css" id="css"></pre>
+      </div>
+    </div>
+    <div class="panel"><h2>Готовые</h2><div class="presets" id="presets"></div></div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script src="../assets/color.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { parse, hex, fromHsl } = Color;
+    const PRE = [["#ffb347","#ff6b4a","#ff2f3a"],["#0f172a","#0284c7","#38bdf8"],["#22c1c3","#fdbb2d"],["#833ab4","#fd1d1d","#fcb045"],["#00c9ff","#92fe9d"],["#ff9a9e","#fecfef"],["#134e5e","#71b280"],["#360033","#0b8793"],["#f7971e","#ffd200"],["#141e30","#243b55"],["#c471f5","#fa71cd"],["#0f2027","#203a43","#2c5364"]];
+    const even = cs => cs.map((c, i) => ({ c, p: Math.round(i / (cs.length - 1) * 100) }));
+    let st = { type: "linear", ang: 120, stops: even(PRE[0]) };
+    const h = location.hash.match(/^#(linear|radial|conic),(\d{1,3}),((?:[0-9a-f]{6}-\d{1,3}_?){2,6})$/i);
+    if (h) st = { type: h[1], ang: Math.min(360, +h[2]), stops: h[3].split("_").filter(Boolean).map(s => { const [c, p] = s.split("-"); return { c: "#" + c.toLowerCase(), p: Math.min(100, +p) }; }) };
+    const sorted = () => [...st.stops].sort((a, b) => a.p - b.p);
+    const css = (s = st, list = sorted()) => { const L = list.map(x => `${x.c} ${x.p}%`).join(", "); return s.type === "radial" ? `radial-gradient(circle at center, ${L})` : s.type === "conic" ? `conic-gradient(from ${s.ang}deg at center, ${L})` : `linear-gradient(${s.ang}deg, ${L})`; };
+    function paint() {
+      const g = css(); $("#prev").style.background = g;
+      $("#css").textContent = `background: ${sorted()[0].c};\nbackground: ${g};`;
+      $("#ang-out").textContent = st.ang + "°"; $("#ang-row").hidden = st.type === "radial";
+      history.replaceState(null, "", `#${st.type},${st.ang},${st.stops.map(s => s.c.slice(1) + "-" + s.p).join("_")}`);
+    }
+    function render() {
+      $("#ang").value = st.ang;
+      $("#type").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === st.type));
+      $("#stops").innerHTML = st.stops.map((s, i) => `<div class="stop" data-i="${i}"><input type="color" value="${s.c}" aria-label="Цвет ${i + 1}"><input class="inp mono" value="${s.c}" data-t aria-label="Код цвета ${i + 1}" spellcheck="false"><input type="range" min="0" max="100" value="${s.p}" aria-label="Позиция ${i + 1}"><output>${s.p}%</output><button class="icon-btn" type="button" data-del aria-label="Удалить цвет ${i + 1}" ${st.stops.length < 3 ? "disabled" : ""}>×</button></div>`).join("");
+      $("#add").disabled = st.stops.length >= 6; $("#add").style.opacity = st.stops.length >= 6 ? .4 : 1;
+      paint();
+    }
+    $("#stops").addEventListener("input", e => {
+      const row = e.target.closest(".stop"), s = st.stops[row.dataset.i];
+      if (e.target.type === "range") { s.p = +e.target.value; row.querySelector("output").textContent = s.p + "%"; }
+      else if (e.target.type === "color") { s.c = e.target.value; row.querySelector("[data-t]").value = s.c; }
+      else { const c = parse(e.target.value); if (!c) return; s.c = hex(c); row.querySelector("[type=color]").value = s.c; }
+      paint();
+    });
+    $("#stops").addEventListener("click", e => { if (e.target.closest("[data-del]") && st.stops.length > 2) { st.stops.splice(+e.target.closest(".stop").dataset.i, 1); render(); } });
+    $("#add").addEventListener("click", () => {
+      if (st.stops.length >= 6) return;
+      // put the new colour in the middle of the widest gap
+      const L = sorted(); let b = 1; for (let i = 1; i < L.length; i++) if (L[i].p - L[i - 1].p > L[b].p - L[b - 1].p) b = i;
+      const c = hex(Color.mix([{ c: parse(L[b - 1].c), w: 1 }, { c: parse(L[b].c), w: 1 }]));
+      L.splice(b, 0, { c, p: Math.round((L[b - 1].p + L[b].p) / 2) }); st.stops = L; render();
+    });
+    Site.seg($("#type"), v => { st.type = v; paint(); });
+    $("#ang").addEventListener("input", e => { st.ang = +e.target.value; paint(); });
+    $("#rev").addEventListener("click", () => { st.stops = st.stops.map(s => ({ c: s.c, p: 100 - s.p })).reverse(); render(); });
+    $("#rnd").addEventListener("click", () => {
+      const n = 2 + Site.rand(2), h0 = Site.rand(360), step = 25 + Site.rand(60);
+      st.stops = even(Array.from({ length: n }, (_, i) => hex(fromHsl({ h: (h0 + i * step) % 360, s: 65 + Site.rand(30), l: 40 + Site.rand(28) })))); st.ang = Site.rand(24) * 15; render();
+    });
+    $("#copy").addEventListener("click", () => Site.copy($("#css").textContent, "CSS"));
+    $("#png").addEventListener("click", () => {
+      const W = 1920, H = 1080, cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d"), a = st.ang * Math.PI / 180;
+      let f;
+      if (st.type === "radial") f = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
+      else if (st.type === "conic") f = g.createConicGradient(a - Math.PI / 2, W / 2, H / 2);
+      else { const l = (Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a))) / 2, x = Math.sin(a) * l, y = -Math.cos(a) * l; f = g.createLinearGradient(W / 2 - x, H / 2 - y, W / 2 + x, H / 2 + y); }
+      sorted().forEach(s => f.addColorStop(s.p / 100, s.c)); g.fillStyle = f; g.fillRect(0, 0, W, H);
+      cv.toBlob(b => { const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = "gradient.png"; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 2000); });
+    });
+    $("#presets").innerHTML = PRE.map((p, i) => `<button type="button" data-p="${i}" aria-label="Готовый градиент ${i + 1}" style="background:linear-gradient(120deg, ${p.join(", ")})"></button>`).join("");
+    $("#presets").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) { st.stops = even(PRE[b.dataset.p]); render(); $("#prev").scrollIntoView({ block: "center" }); } });
+    render();
+  }
+  </script>
+</body>
+</html>

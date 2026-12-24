@@ -603,3 +603,26 @@ main, .site-foot { position: relative; z-index: 2; }
 .art.photo.phone-photo img { object-fit: contain; padding: 10px; }
 .art.photo.phone-photo.sm { width: 84px; height: 104px; margin: 0 auto 8px; border-radius: 10px; }
 .art.photo.phone-photo.sm img { padding: 4px; }
+
+/* Shared by the newer tools: stat tiles, quiz options, score line */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.stat { padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); min-width: 0; }
+.stat .k { font-size: 12.5px; color: var(--muted); }
+.stat .v { font-size: 21px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; overflow-wrap: anywhere; }
+.stat .d { font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.stat.hot { border-color: rgba(255,107,74,.4); background: linear-gradient(150deg, rgba(255,47,58,.12), rgba(255,107,74,.03)); }
+.game { max-width: 760px; margin: 0 auto; }
+.game-top { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; font: 500 13.5px var(--mono); color: var(--muted); margin-bottom: 16px; }
+.game-top b { color: var(--white); }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.opt { min-height: 56px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); color: var(--white); font: 600 16px var(--sans); cursor: pointer; transition: border-color .15s, background .15s; }
+.opt:hover:not(:disabled) { border-color: rgba(255,107,74,.6); background: rgba(255,107,74,.08); }
+.opt:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.opt:disabled { cursor: default; color: var(--muted); }
+.opt.ok { border-color: #4ade80; background: rgba(74,222,128,.14); color: #d9ffe6; }
+.opt.bad { border-color: var(--crimson); background: rgba(255,47,58,.14); color: #ffd5d7; }
+.verdict-line { min-height: 24px; margin: 16px 0 0; font-size: 15px; line-height: 1.55; color: #d4d4d5; }
+.center { text-align: center; }
+[hidden] { display: none !important; }
+/* Long names in the search list shorten instead of pushing the key hint out */
+.cmd-row .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
