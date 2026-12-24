@@ -145,7 +145,7 @@
         if (asked !== vin) return;
         const F = [["Марка", "Make"], ["Модель", "Model"], ["Модельный год", "ModelYear"], ["Комплектация", "Trim"], ["Кузов", "BodyClass"], ["Объём двигателя, л", "DisplacementL"], ["Цилиндры", "EngineCylinders"], ["Мощность, л.с.", "EngineHP"], ["Топливо", "FuelTypePrimary"], ["Привод", "DriveType"], ["Коробка", "TransmissionStyle"], ["Город завода", "PlantCity"], ["Страна завода", "PlantCountry"]];
         const rows = F.filter(([, k]) => d[k] && d[k] !== "Not Applicable");
-        $("#nh-out").innerHTML = rows.map(([n, k]) => stat(n, d[k])).join("");
+        $("#nh-out").innerHTML = rows.map(([n, k]) => stat(n, k === "DisplacementL" ? Site.fmtNum(d[k], 1) : d[k])).join("");
         $("#nh-msg").textContent = rows.length ? "Источник: NHTSA vPIC. Данные на английском." : "В базе NHTSA нет данных по этому VIN.";
       } catch { if (asked === vin) $("#nh-msg").textContent = "Не удалось связаться с базой NHTSA. Проверьте интернет и попробуйте позже."; }
     });

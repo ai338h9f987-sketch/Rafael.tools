@@ -56,7 +56,7 @@
     const list = filtered();
     const view = JSON.stringify([state.q, state.filters, state.range, state.sort]);
     if (view !== lastView) { shown = PAGE; lastView = view; }
-    $("#result-count").textContent = `${list.length} из ${n(ITEMS.length)}`;
+    $("#result-count").textContent = `Показано: ${list.length} из ${ITEMS.length}`;
     let more = $("#grid-more");
     if (!more) {
       more = document.createElement("div");

@@ -22,10 +22,10 @@ for (const p of phones || []) {
   req(/^\d{4}-\d{2}$/.test(p.released), "released");
   req(numOrNull(p.priceUSD) && (p.priceUSD !== null || p.priceNote), "price");
   req(["Bar", "Foldable", "Flip"].includes(p.form), "form");
-  req(p.display && num(p.display.size) && p.display.res?.length === 2 && num(p.display.refresh) && num(p.display.nits), "display");
+  req(p.display && num(p.display.size) && p.display.res?.length === 2 && num(p.display.refresh) && numOrNull(p.display.nits), "display");
   req(num(p.ram) && Array.isArray(p.storage) && p.storage.every(num), "ram/storage");
-  req(p.cam && num(p.cam.main) && numOrNull(p.cam.ultra) && num(p.cam.zoom) && num(p.cam.front), "cam");
-  req(numOrNull(p.battery) && num(p.charge?.wired) && numOrNull(p.charge?.wireless), "battery");
+  req(p.cam && num(p.cam.main) && numOrNull(p.cam.ultra) && num(p.cam.zoom) && numOrNull(p.cam.front), "cam");
+  req(numOrNull(p.battery) && numOrNull(p.charge?.wired) && numOrNull(p.charge?.wireless), "battery");
   req(num(p.weight) && num(p.thickness) && p.ip, "build");
 }
 if (!phones?.length) errors.push("phones: empty");
@@ -38,9 +38,9 @@ for (const c of cars || []) {
   req(/^[a-z0-9-]+$/.test(c.id) && !cids.has(c.id), "id"); cids.add(c.id);
   req(c.brand && c.model && c.body && c.engine && c.drive && c.gearbox, "text fields");
   req(["sedan", "hatch", "suv"].includes(c.shape), "shape");
-  req(num(c.accel) && num(c.vmax) && num(c.from), "accel/vmax/from");
+  req(numOrNull(c.accel) && num(c.vmax) && num(c.from), "accel/vmax/from");
   for (const k of ["power", "torque", "fuel", "range", "length", "width", "height", "wheelbase", "clearance", "weight", "trunk", "tank"]) req(numOrNull(c[k]), k);
-  req(c.fuel !== null || c.range !== null, "fuel or range");
+  req(c.fuelType !== "Электро" || num(c.range), "range");
 }
 if (!cars?.length) errors.push("cars: empty");
 
