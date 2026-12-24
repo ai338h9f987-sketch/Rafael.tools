@@ -368,8 +368,6 @@ window.PHONES = [
   // Photos of the BACK of each phone: files on Wikimedia Commons. A phone without
   // a good one keeps the drawn back panel below. Models with the same design in another size share a photo.
   const BACKS = {
-    "iphone-17-pro-max": "IPhone 17 Pro back.svg",
-    "iphone-17-pro": "IPhone 17 Pro back.svg",
     "iphone-16-pro-max": "IPhone 16 Pro Max Desert Titanium Rear.png",
     "iphone-16-pro": "Back view of iPhone 16 Pro White Titanium.jpg",
     "iphone-16-plus": "Back view of iPhone 16 Plus Teal.jpg",
@@ -449,7 +447,7 @@ window.PHONES = [
     "pixel-9-pro": "Google Pixel 9 Pro XL (back).jpg"
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-backs-v2",
+    key: "phone-backs-v3",
     files: BACKS,
     alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}, вид сзади`; }
   });
