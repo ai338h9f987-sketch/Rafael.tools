@@ -542,6 +542,8 @@ window.PHONES = [
   };
   // Part of the picture to show when the phone fills only a piece of it: [x, y, width, height] as fractions, then rotation.
   const CROPS = {
+    "lg-g6": [0.385, 0.04, 0.49, 0.82, 0],
+    "fairphone-5": [0.155, 0.01, 0.295, 0.92, 0],
     "galaxy-s25-edge": [0.36, 0.4, 0.24, 0.42, 0],
     "galaxy-s25": [0.15, 0.09, 0.2, 0.77, 0],
     "galaxy-z-flip7": [0.05, 0, 0.9, 0.6, 0],
@@ -616,7 +618,7 @@ window.PHONES = [
     "pixel-2": "Pixel (2016)"
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-backs-v7",
+    key: "phone-backs-v8",
     files: BACKS, crops: CROPS, notes: RELATIVES,
     alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}${RELATIVES[id] ? `: на фото ${RELATIVES[id]}` : ""}`; }
   });
