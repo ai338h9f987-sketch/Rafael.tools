@@ -411,7 +411,7 @@ window.PHONES = [
     "iphone-7-plus": "IPhone 7 Plus Black dual camera back.jpg",
     "iphone-7": "IPhone 7 - A1778 Rose Gold - Back (retouch) (transparent BG no shadow).png",
     "iphone-se-1": "IPhone SE rose gold rear.png",
-    "iphone-se-2": "Back cover - iPhone SE (2nd generation).jpg",
+    "iphone-se-2": "IPhone SE 4.7\" product red back.jpg",
     "iphone-6s": "IPhone 6s rear, Space Gray.jpg",
     "iphone-6": "Apple iPhone 6 (Silver) - Back.jpg",
     "iphone-5c": "IPhone 5C - back.jpg",
@@ -461,7 +461,7 @@ window.PHONES = [
     "pixel-9-pro": "Google Pixel 9 Pro XL (back).jpg"
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-backs-v4",
+    key: "phone-backs-v5",
     files: BACKS,
     alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}, вид сзади`; }
   });

@@ -71,8 +71,11 @@
       el.dataset.loaded = "1";
       const id = el.dataset.photo;
       if (!(opt.files || opt.titles)[id]) return;
+      // Hide the drawn placeholder while a photo is on its way; bring it back only if there is none.
+      el.classList.add("photo-wait");
+      const giveUp = () => el.classList.remove("photo-wait");
       photo(id).then(v => {
-        if (!v) return;
+        if (!v) return giveUp();
         const img = new Image();
         img.alt = opt.alt(id);
         img.decoding = "async";
@@ -80,7 +83,7 @@
         img.onload = () => el.classList.add("has-photo");
         // Wikimedia answers "too many requests" when a page of photos loads at once: try again a few times.
         let tries = 0;
-        img.onerror = () => { if (tries < 4) setTimeout(() => { img.loading = "eager"; img.src = v.src + (v.src.includes("?") ? "&" : "?") + "retry=" + tries; }, 2500 * 2 ** tries++ + Math.random() * 2000); };
+        img.onerror = () => { if (tries >= 4) giveUp(); else setTimeout(() => { img.loading = "eager"; img.src = v.src + (v.src.includes("?") ? "&" : "?") + "retry=" + tries; }, 2500 * 2 ** tries++ + Math.random() * 2000); };
         img.src = v.src;
         el.prepend(img);
         if (!el.classList.contains("sm")) {

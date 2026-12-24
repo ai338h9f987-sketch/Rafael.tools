@@ -555,7 +555,7 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 7px; }
 .art.photo { overflow: hidden; }
 .art.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
 .art.photo.has-photo img { opacity: 1; }
-.art.photo.has-photo .sil { visibility: hidden; }
+.art.photo.has-photo .sil, .art.photo.photo-wait .sil { visibility: hidden; }
 .art.photo.has-photo::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, rgba(7,8,10,.55)); pointer-events: none; }
 .photo-credit { position: absolute; right: 8px; bottom: 6px; z-index: 1; font-size: 10.5px; color: rgba(255,255,255,.72); text-decoration: none; opacity: 0; transition: opacity .3s; }
 .art.photo.has-photo .photo-credit { opacity: 1; }
