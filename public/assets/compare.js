@@ -44,7 +44,7 @@
     const list = ITEMS.filter(p =>
       matches(p, state.q) &&
       (C.selects || []).every(f => !state.filters[f.id] || f.get(p) === state.filters[f.id]) &&
-      (!C.range || state.range == null || C.range.get(p) == null || C.range.get(p) <= state.range)
+      (!C.range || state.range == null || state.range >= state.rangeMax || (C.range.get(p) ?? Infinity) <= state.range)
     );
     return list.sort(C.sorts.find(s => s.id === state.sort).cmp);
   }
@@ -236,7 +236,7 @@
       const lo = Math.floor(Math.min(...vals) / C.range.step) * C.range.step;
       const hi = Math.ceil(Math.max(...vals) / C.range.step) * C.range.step;
       const r = $("#range");
-      r.min = lo; r.max = hi; r.value = hi; state.range = hi;
+      r.min = lo; r.max = hi; r.value = hi; state.range = state.rangeMax = hi;
       $("#range-out").textContent = C.range.fmt(hi);
       r.addEventListener("input", e => { state.range = +e.target.value; $("#range-out").textContent = C.range.fmt(state.range); renderGrid(); });
     }

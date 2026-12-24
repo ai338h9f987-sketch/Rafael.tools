@@ -29,6 +29,10 @@ for (const p of phones || []) {
   req(num(p.weight) && num(p.thickness) && p.ip, "build");
 }
 if (!phones?.length) errors.push("phones: empty");
+for (const [id, v] of Object.entries(load("public/phones/data.js", "PHONE_PRICES_AZN") || {})) {
+  if (!ids.has(id)) errors.push(`PHONE_PRICES_AZN: unknown phone ${id}`);
+  if (!num(v) || v < 50 || v > 10000) errors.push(`PHONE_PRICES_AZN: bad price for ${id}`);
+}
 
 // ---- cars ----
 const cars = load("public/cars/data.js", "CARS");

@@ -8,6 +8,7 @@
  * Fields:
  *   priceUSD     US launch price of the base model (null if not sold in the US)
  *   priceNote    shown when priceUSD is null
+ *   (AZN prices of new phones in Baku live in one place: PHONE_PRICES_AZN below)
  *   updates      years of promised security updates (null = not stated)
  *   display      size in inches (inner screen for foldables), res [w, h], refresh Hz, peak nits
  *   ram          max RAM in GB
@@ -354,6 +355,30 @@ window.PHONES = [
   ].map(phone));
 })();
 
+/* ---- Prices of NEW phones in Azerbaijan, in manat ----
+   Lowest shop price for the smallest storage on offer, collected by hand.
+   tap: tap.az on 24 Dec 2026, shops ("Mağaza") with the filter "Yeni"; pixel-10-pro is a private seller, 512 GB.
+   qiymeti: qiymeti.net, price comparison of Baku shops, page copies from Sep to Dec 2026.
+   No line = no fresh price for a new one; the page then shows the launch price. Used phones are not listed.
+   To refresh: change the numbers and PHONE_PRICES_DATE. */
+window.PHONE_PRICES_DATE = "24.12.2026";
+window.PHONE_PRICES_AZN = {
+  // tap.az
+  "iphone-17-pro-max": 2698, "iphone-17-pro": 2599, "iphone-air": 1970, "iphone-17": 1899,
+  "iphone-16-pro-max": 2649, "iphone-16-pro": 1949, "iphone-16-plus": 1849, "iphone-16": 1549, "iphone-16e": 1299,
+  "iphone-15-pro-max": 1580, "iphone-15-pro": 1449, "iphone-15-plus": 1259, "iphone-15": 1149,
+  "iphone-14-plus": 1349, "iphone-14": 949, "iphone-13-pro-max": 1299, "iphone-13": 799, "iphone-13-mini": 1000,
+  "iphone-12-pro-max": 999, "iphone-12-pro": 1099, "iphone-11-pro-max": 600, "iphone-11": 500,
+  "galaxy-s25-ultra": 1699, "galaxy-s25": 1149, "galaxy-z-fold7": 2199, "galaxy-z-flip7": 1400, "galaxy-a56": 639,
+  "galaxy-s24-ultra": 1399, "galaxy-s24-plus": 1099, "galaxy-s24": 899, "galaxy-s24-fe": 799,
+  "galaxy-s23-ultra": 1399, "galaxy-s23": 799, "galaxy-z-fold6": 1449, "galaxy-z-flip6": 869,
+  "pixel-10-pro": 3099, "honor-400": 950,
+  // qiymeti.net
+  "galaxy-a55": 700, "galaxy-a36": 730, "galaxy-a16": 450,
+  "xiaomi-15": 2000, "redmi-note-14-pro-plus": 700, "poco-x7-pro": 1049, "poco-f7-pro": 1199,
+  "nothing-phone-3": 2069, "nothing-phone-3a": 779, "razr-2025": 1700, "oneplus-9-pro": 1199
+};
+
 /* ---- Comparison config for the shared engine (assets/compare.js) ---- */
 (function () {
   const P = window.PHONES;
@@ -361,7 +386,13 @@ window.PHONES = [
   const fmtDate = v => { const [y, m] = v.split("-"); return `${months[+m - 1]} ${y}`; };
   const gb = n => n >= 1024 ? `${n / 1024} ТБ` : `${n} ГБ`;
   const num = v => Number(v).toLocaleString("ru-RU");
-  const price = p => p.priceUSD ? `$${num(p.priceUSD)}` : (p.priceNote || "—");
+  const AZN = window.PHONE_PRICES_AZN;
+  const azn = p => AZN[p.id] ?? null;
+  const launch = p => p.priceUSD ? `$${num(p.priceUSD)}` : (p.priceNote || "—");
+  // the manat is pegged at 1.70 per dollar, so the launch price converts exactly enough
+  const price = p => azn(p) ? `от ${num(azn(p))} ₼`
+    : p.priceUSD ? `на старте ≈ ${num(Math.round(p.priceUSD * 1.7 / 10) * 10)} ₼`
+    : /неизвестна/.test(p.priceNote) ? p.priceNote : `на старте ${p.priceNote}`;
   const unit = (u, d) => v => v == null ? (d || "—") : `${String(v).replace(".", ",")}${u}`;
   const FORM = { Bar: "Моноблок", Foldable: "Складной", Flip: "Раскладушка" };
 
@@ -620,7 +651,7 @@ window.PHONES = [
   if (window.WikiPhotos) WikiPhotos({
     key: "phone-backs-v8",
     files: BACKS, crops: CROPS, notes: RELATIVES,
-    alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}${RELATIVES[id] ? `: на фото ${RELATIVES[id]}` : ""}`; }
+    alt: id => { const p = P.find(x => x.id === id); return `${p.model.startsWith(p.brand) ? "" : p.brand + " "}${p.model}${RELATIVES[id] ? `: на фото ${RELATIVES[id]}` : ""}`; }
   });
 
   // Neutral back panel with as many lenses as the phone has (not a drawing of the real model).
@@ -651,12 +682,12 @@ window.PHONES = [
       { id: "form", all: "Все типы", get: p => FORM[p.form] },
       { id: "year", all: "Все годы", get: p => p.released.slice(0, 4) }
     ],
-    range: { label: "Цена до", step: 50, get: p => p.priceUSD, fmt: v => `$${num(v)}` },
+    range: { label: "Новый до", step: 50, get: azn, fmt: v => `${num(v)} ₼` },
     sorts: [
       { id: "new", label: "Сначала новые", cmp: (a, b) => b.released.localeCompare(a.released) },
       { id: "old", label: "Сначала старые", cmp: (a, b) => a.released.localeCompare(b.released) },
-      { id: "cheap", label: "Сначала дешёвые", cmp: (a, b) => (a.priceUSD ?? 1e9) - (b.priceUSD ?? 1e9) },
-      { id: "pricey", label: "Сначала дорогие", cmp: (a, b) => (b.priceUSD ?? -1) - (a.priceUSD ?? -1) },
+      { id: "cheap", label: "Сначала дешёвые", cmp: (a, b) => (azn(a) ?? 1e9) - (azn(b) ?? 1e9) },
+      { id: "pricey", label: "Сначала дорогие", cmp: (a, b) => (azn(b) ?? -1) - (azn(a) ?? -1) },
       { id: "battery", label: "Большая батарея", cmp: (a, b) => (b.battery ?? 0) - (a.battery ?? 0) },
       { id: "screen", label: "Большой экран", cmp: (a, b) => b.display.size - a.display.size },
       { id: "light", label: "Самые лёгкие", cmp: (a, b) => a.weight - b.weight }
@@ -665,7 +696,7 @@ window.PHONES = [
     kicker: p => p.brand,
     sub: price,
     search: p => `${p.brand} ${p.model} ${p.chip} ${FORM[p.form]}`,
-    arg: p => `${p.chip.toLowerCase().replace(/\s+/g, "-")} · ${String(p.display.size).replace(".", ",")}″ · ${price(p)}`,
+    arg: p => `${p.chip} · ${String(p.display.size).replace(".", ",")}″ · ${price(p)}`,
     keys: p => [
       ["Экран", `${String(p.display.size).replace(".", ",")}″ · ${p.display.refresh} Гц`],
       ["Процессор", p.chip],
@@ -675,7 +706,8 @@ window.PHONES = [
     art: (p, small) => `<div class="art photo phone-photo ${small ? "sm" : ""} ${p.form.toLowerCase()}" data-photo="${p.id}"><span class="sil" aria-hidden="true">${backArt(p)}</span></div>`,
     specs: [
       { group: "Общее", rows: [
-        { label: "Цена на старте", val: p => p.priceUSD, fmt: (v, p) => price(p), better: "low" },
+        { label: "Новый в Азербайджане", val: azn, fmt: v => v == null ? "нет свежей цены" : `от ${num(v)} ₼`, better: "low" },
+        { label: "Цена на старте", val: p => p.priceUSD, fmt: (v, p) => launch(p), better: "low" },
         { label: "Выход", val: p => p.released, fmt: fmtDate },
         { label: "Тип", val: p => FORM[p.form] },
         { label: "Система", val: p => p.os },
