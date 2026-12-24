@@ -455,6 +455,7 @@ h2.section-title { font-size: 28px; font-weight: 600; letter-spacing: -.02em; ma
 .inp:focus, .sel:focus, .ta:focus { outline: none; border-color: rgba(255,107,74,.6); box-shadow: 0 0 0 3px rgba(255,107,74,.15); }
 .inp::placeholder, .ta::placeholder { color: var(--dim); }
 .sel option { background: #141518; }
+#range-out { white-space: nowrap; }
 input[type=range] { accent-color: var(--coral); width: 100%; height: 28px; }
 input[type=color] { width: 44px; height: 44px; padding: 3px; border: 1px solid var(--line-2); border-radius: 10px; background: rgba(255,255,255,.04); cursor: pointer; flex: none; }
 input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
