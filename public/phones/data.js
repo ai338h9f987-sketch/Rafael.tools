@@ -186,6 +186,18 @@ window.PHONES = [
   });
   const O = "OLED", LO = "LTPO OLED", A = "AMOLED", LA = "LTPO AMOLED", SA = "Super AMOLED";
   window.PHONES.push(...[
+    // 2026. Samsung chips are the ones sold outside the US and China (GSMArena); iPhone batteries are the SIM-tray versions
+    ["iphone-18-pro-max", "Apple", "iPhone 18 Pro Max", "2026-09", 1299, "iOS 27", null, "Bar", [6.9, 2868, 1320, 120, 3000, LO], "Apple A20 Pro", 12, [256, 512, 1024, 2048], [48, 48, "48 MP 4×", 4, 18], 5391, [60, 25], 249, 8.75, "IP68", ["iPhone 18 Pro"]],
+    ["iphone-18-pro", "Apple", "iPhone 18 Pro", "2026-09", 1199, "iOS 27", null, "Bar", [6.3, 2622, 1206, 120, 3000, LO], "Apple A20 Pro", 12, [256, 512, 1024, 2048], [48, 48, "48 MP 4×", 4, 18], 4056, [60, 25], 211, 8.75, "IP68", ["iPhone 18 Pro"]],
+    ["pixel-11-pro-xl", "Google", "Pixel 11 Pro XL", "2026-08", 1299, "Android 17", 7, "Bar", [6.8, 2992, 1344, 120, 3600, LO], "Google Tensor G6", 16, [256, 512, 1024], [50, 48, "48 MP 5×", 5, 42], 5115, [45, 25], 226, 8.5, "IP68", ["Pixel 11 Pro"]],
+    ["pixel-11-pro", "Google", "Pixel 11 Pro", "2026-08", 1099, "Android 17", 7, "Bar", [6.3, 2856, 1280, 120, 3600, LO], "Google Tensor G6", 16, [256, 512, 1024], [50, 48, "48 MP 5×", 5, 42], 4850, [30, 25], 204, 8.4, "IP68", ["Pixel 11 Pro"]],
+    ["pixel-11", "Google", "Pixel 11", "2026-08", 899, "Android 17", 7, "Bar", [6.3, 2424, 1080, 120, 3000, O], "Google Tensor G6", 12, [256, 512], [48, 13, "10.8 MP 5×", 5, 10.5], 4985, [30, 25], 197, 8.6, "IP68", ["Pixel 11"]],
+    ["galaxy-z-fold8-ultra", "Samsung", "Galaxy Z Fold8 Ultra", "2026-08", 2099, "Android 17 (One UI 9)", 7, "Foldable", [8.0, 2504, 2256, 120, 3000, LA], "Snapdragon 8 Elite Gen 5 for Galaxy", 16, [256, 512, 1024], [200, 50, "10 MP 3×", 3, 10], 5000, [45, 20], 215, 8.9, "IP48", ["Samsung Galaxy Z Fold8"]],
+    ["galaxy-z-fold8", "Samsung", "Galaxy Z Fold8", "2026-08", 1899, "Android 17 (One UI 9)", 7, "Foldable", [7.6, 2448, 1848, 120, 3000, LA], "Snapdragon 8 Elite Gen 5 for Galaxy", 16, [256, 512, 1024], [50, 50, null, 1, 10], 4800, [45, 20], 201, 9.7, "IP48", ["Samsung Galaxy Z Fold8"]],
+    ["galaxy-z-flip8", "Samsung", "Galaxy Z Flip8", "2026-08", 1199, "Android 17 (One UI 9)", 7, "Flip", [6.9, 2520, 1080, 120, null, LA], "Exynos 2600", 12, [256, 512], [50, 12, null, 1, 10], 4300, [25, 15], 180, 13.1, "IP48", ["Samsung Galaxy Z Flip8"]],
+    ["galaxy-s26-ultra", "Samsung", "Galaxy S26 Ultra", "2026-03", 1300, "Android 16 (One UI 8.5)", 7, "Bar", [6.9, 3120, 1440, 120, 2600, LA], "Snapdragon 8 Elite Gen 5 for Galaxy", 16, [256, 512, 1024], [200, 50, "10 MP 3× + 50 MP 5×", 5, 12], 5000, [60, 25], 214, 7.9, "IP68", ["Samsung Galaxy S26"]],
+    ["galaxy-s26-plus", "Samsung", "Galaxy S26+", "2026-03", 1100, "Android 16 (One UI 8.5)", 7, "Bar", [6.7, 3120, 1440, 120, 2600, LA], "Exynos 2600", 12, [256, 512], [50, 12, "10 MP 3×", 3, 12], 4900, [45, 20], 190, 7.3, "IP68", ["Samsung Galaxy S26"]],
+    ["galaxy-s26", "Samsung", "Galaxy S26", "2026-03", 900, "Android 16 (One UI 8.5)", 7, "Bar", [6.3, 2340, 1080, 120, 2600, LA], "Exynos 2600", 12, [256, 512], [50, 12, "10 MP 3×", 3, 12], 4300, [25, 15], 167, 7.2, "IP68", ["Samsung Galaxy S26"]],
     // Apple
     ["iphone-16-pro-max", "Apple", "iPhone 16 Pro Max", "2024-09", 1199, "iOS 18", null, "Bar", [6.9, 2868, 1320, 120, 2000, LO], "Apple A18 Pro", 8, [256, 512, 1024], [48, 48, "12 MP 5×", 5, 12], null, [30, 25], 227, 8.25, "IP68", ["iPhone 16 Pro"]],
     ["iphone-16-pro", "Apple", "iPhone 16 Pro", "2024-09", 999, "iOS 18", null, "Bar", [6.3, 2622, 1206, 120, 2000, LO], "Apple A18 Pro", 8, [128, 256, 512, 1024], [48, 48, "12 MP 5×", 5, 12], null, [30, 25], 199, 8.25, "IP68", ["iPhone 16 Pro"]],
@@ -357,13 +369,17 @@ window.PHONES = [
 
 /* ---- Prices of NEW phones in Azerbaijan, in manat ----
    Lowest shop price for the smallest storage on offer, collected by hand.
-   tap: tap.az on 24 Dec 2026, shops ("Mağaza") with the filter "Yeni"; pixel-10-pro is a private seller, 512 GB.
+   tap: tap.az on 24 Dec 2026, shops ("Mağaza") with the filter "Yeni"; pixels are private sellers
+   (10 Pro, 11 and 11 Pro XL are 512 GB; 11 Pro is 256 GB, one odd 512 GB ad at 1999 left out).
    qiymeti: qiymeti.net, price comparison of Baku shops, page copies from Sep to Dec 2026.
    No line = no fresh price for a new one; the page then shows the launch price. Used phones are not listed.
    To refresh: change the numbers and PHONE_PRICES_DATE. */
 window.PHONE_PRICES_DATE = "24.12.2026";
 window.PHONE_PRICES_AZN = {
   // tap.az
+  "iphone-18-pro-max": 3239, "iphone-18-pro": 2998, "galaxy-s26-ultra": 2129, "galaxy-s26-plus": 1799, "galaxy-s26": 1570,
+  "galaxy-z-fold8-ultra": 3489, "galaxy-z-fold8": 2999, "galaxy-z-flip8": 1899,
+  "pixel-11": 2200, "pixel-11-pro": 2500, "pixel-11-pro-xl": 3999,
   "iphone-17-pro-max": 2698, "iphone-17-pro": 2599, "iphone-air": 1970, "iphone-17": 1899,
   "iphone-16-pro-max": 2649, "iphone-16-pro": 1949, "iphone-16-plus": 1849, "iphone-16": 1549, "iphone-16e": 1299,
   "iphone-15-pro-max": 1580, "iphone-15-pro": 1449, "iphone-15-plus": 1259, "iphone-15": 1149,
@@ -399,6 +415,17 @@ window.PHONE_PRICES_AZN = {
   // Photos of the BACK of each phone: files on Wikimedia Commons. A phone without
   // a good one keeps the drawn back panel below. Models with the same design in another size share a photo.
   const BACKS = {
+    "iphone-18-pro-max": "IPhone 18 Pro Max rear.jpg",
+    "iphone-18-pro": "IPhone 18 Pro rear.jpg",
+    "galaxy-s26-ultra": "Galaxy S26 Ultra - 2.jpg",
+    "galaxy-s26-plus": "Samsung Galaxy S26 Plus rear.jpg",
+    "galaxy-s26": "Samsung Galaxy S26 rear.jpg",
+    "galaxy-z-fold8-ultra": "Samsung Galaxy Z Fold8 Ultra rear.jpg",
+    "galaxy-z-fold8": "Samsung Galaxy Z Fold8 rear.jpg",
+    "galaxy-z-flip8": "Galaxy Z Flip8 - 2.jpg",
+    "pixel-11-pro-xl": "Pixel 11 Pro XL back (Canyon).svg",
+    "pixel-11-pro": "Pixel 11 Pro back (Olive).svg",
+    "pixel-11": "Pixel 11 back (Hibiscus).svg",
     "iphone-17-pro-max": "IPhone 17 Pro Max (Cosmic Orange) - Backside.jpg",
     "iphone-17-pro": "IPhone 17 Pro backside (Deep Blue) (Oct 1, 2025).jpg",
     "iphone-air": "IPhone Air (Cloud White) - Backside.jpg",
@@ -573,6 +600,10 @@ window.PHONE_PRICES_AZN = {
   };
   // Part of the picture to show when the phone fills only a piece of it: [x, y, width, height] as fractions, then rotation.
   const CROPS = {
+    "galaxy-z-fold8-ultra": [0.02, 0.17, 0.45, 0.74, 0],
+    "galaxy-z-fold8": [0.04, 0.25, 0.47, 0.55, 0],
+    "galaxy-z-flip8": [0.2, 0.19, 0.71, 0.65, 0],
+    "galaxy-s26-ultra": [0.24, 0.02, 0.63, 0.96, 0],
     "lg-g6": [0.385, 0.04, 0.49, 0.82, 0],
     "fairphone-5": [0.155, 0.01, 0.295, 0.92, 0],
     "galaxy-s25-edge": [0.36, 0.4, 0.24, 0.42, 0],
@@ -649,7 +680,7 @@ window.PHONE_PRICES_AZN = {
     "pixel-2": "Pixel (2016)"
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-backs-v8",
+    key: "phone-backs-v9",
     files: BACKS, crops: CROPS, notes: RELATIVES,
     alt: id => { const p = P.find(x => x.id === id); return `${p.model.startsWith(p.brand) ? "" : p.brand + " "}${p.model}${RELATIVES[id] ? `: на фото ${RELATIVES[id]}` : ""}`; }
   });
@@ -674,8 +705,8 @@ window.PHONE_PRICES_AZN = {
     icon: "phone",
     caption: key => `${P.length} ${Site.plural(P.length, ["телефон", "телефона", "телефонов"])} · ${new Set(P.map(p => p.brand)).size} брендов · ${key} — поиск`,
     presets: {
-      apple: ["iphone-17-pro-max", "iphone-17-pro", "iphone-air", "iphone-17"],
-      android: ["galaxy-s25-ultra", "pixel-10-pro-xl", "oneplus-13", "xiaomi-15-ultra"]
+      apple: ["iphone-18-pro-max", "iphone-18-pro", "iphone-air", "iphone-17"],
+      android: ["galaxy-s26-ultra", "pixel-11-pro-xl", "oneplus-13", "xiaomi-15-ultra"]
     },
     selects: [
       { id: "brand", all: "Все бренды", get: p => p.brand },
