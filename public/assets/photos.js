@@ -78,6 +78,9 @@
         img.decoding = "async";
         img.loading = "lazy";
         img.onload = () => el.classList.add("has-photo");
+        // Wikimedia answers "too many requests" when a page of photos loads at once: try again a few times.
+        let tries = 0;
+        img.onerror = () => { if (tries < 4) setTimeout(() => { img.loading = "eager"; img.src = v.src + (v.src.includes("?") ? "&" : "?") + "retry=" + tries; }, 2500 * 2 ** tries++ + Math.random() * 2000); };
         img.src = v.src;
         el.prepend(img);
         if (!el.classList.contains("sm")) {

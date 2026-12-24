@@ -368,6 +368,26 @@ window.PHONES = [
   // Photos of the BACK of each phone: files on Wikimedia Commons. A phone without
   // a good one keeps the drawn back panel below. Models with the same design in another size share a photo.
   const BACKS = {
+    "iphone-17-pro-max": "IPhone 17 Pro Max (Cosmic Orange) - Backside.jpg",
+    "iphone-17-pro": "IPhone 17 Pro backside (Deep Blue) (Oct 1, 2025).jpg",
+    "iphone-air": "IPhone Air (Cloud White) - Backside.jpg",
+    "iphone-17": "IPhone 17 (Lavender) - Backside.jpg",
+    "iphone-15-plus": "Apple iPhone 15 Pink - back view (November 1, 2024).jpg",
+    "iphone-14-plus": "IPhone 14 Plus yellow.jpg",
+    "iphone-13": "IPhone 13.jpg",
+    "iphone-13-mini": "IPhone 13 Mini Grün Freigestellt.png",
+    "iphone-12": "IPhone 12 - 3.jpg",
+    "iphone-12-mini": "IPhone 12 mini.jpg",
+    "iphone-12-pro": "IPhone 12 Pro - 3.jpg",
+    "iphone-12-pro-max": "IPhone 12 Pro Max - 3.jpg",
+    "iphone-11-pro": "20191227 iPhone 11 Pro 3.jpg",
+    "iphone-xs-max": "IPhone XS Max gold & Cappuccino 20180921.jpg",
+    "iphone-8-plus": "IPhone 8 Plus silver.jpg",
+    "iphone-6s-plus": "IPhone 6s backside (Silver) (Oct 1, 2025).jpg",
+    "iphone-6-plus": "Apple iPhone 6 (Gold) - Back.jpg",
+    "iphone-5s": "IPhone 5S (10575698015).jpg",
+    "iphone-5": "Iphone 5 análisis xataka 03.jpg",
+    "iphone-4": "IPhone 4 - back.jpg",
     "iphone-16-pro-max": "IPhone 16 Pro Max Desert Titanium Rear.png",
     "iphone-16-pro": "Back view of iPhone 16 Pro White Titanium.jpg",
     "iphone-16-plus": "Back view of iPhone 16 Plus Teal.jpg",
@@ -438,16 +458,10 @@ window.PHONES = [
     "htc-one-m7": "HTC One back 01.JPG",
     "galaxy-z-flip6": "三星Galaxy Z Flip6.png",
     "galaxy-z-fold6": "Samsung Galaxy Z Fold6.png",
-    "iphone-15-plus": "Back view of iPhone 15 blue.jpg",
-    "iphone-14-plus": "Back view of iPhone 14 Blue.jpg",
-    "iphone-11-pro": "Scan of back of iPhone 11 Pro Max Space Grey.jpg",
-    "iphone-xs-max": "Apple iPhone XS, rear (gold).jpg",
-    "iphone-6-plus": "Apple iPhone 6 (Silver) - Back.jpg",
-    "iphone-6s-plus": "IPhone 6s rear, Space Gray.jpg",
     "pixel-9-pro": "Google Pixel 9 Pro XL (back).jpg"
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-backs-v3",
+    key: "phone-backs-v4",
     files: BACKS,
     alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}, вид сзади`; }
   });
