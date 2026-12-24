@@ -405,10 +405,38 @@ window.PHONE_PRICES_AZN = {
   const AZN = window.PHONE_PRICES_AZN;
   const azn = p => AZN[p.id] ?? null;
   const launch = p => p.priceUSD ? `$${num(p.priceUSD)}` : (p.priceNote || "—");
-  // the manat is pegged at 1.70 per dollar, so the launch price converts exactly enough
-  const price = p => azn(p) ? `от ${num(azn(p))} ₼`
-    : p.priceUSD ? `на старте ≈ ${num(Math.round(p.priceUSD * 1.7 / 10) * 10)} ₼`
-    : /неизвестна/.test(p.priceNote) ? p.priceNote : `на старте ${p.priceNote}`;
+  // Rates against the dollar. Start values: Central Bank of Azerbaijan, 24 Dec 2026. The page then uses
+  // today's rate from open.er-api.com (same cache as the currency converter); a wild value is ignored.
+  const FX = { AZN: 1.7, EUR: 0.936, CNY: 6.682, INR: 92.9 };
+  function useRates(rates) {
+    let changed = false;
+    for (const k in FX) {
+      const v = +(+rates?.[k]).toFixed(k === "AZN" ? 3 : 2);
+      if (v > FX[k] / 3 && v < FX[k] * 3 && v !== FX[k]) { FX[k] = v; changed = true; }
+    }
+    return changed;
+  }
+  const showRate = () => { const e = document.getElementById("usd-rate"); if (e) e.textContent = FX.AZN.toFixed(2).replace(".", ","); };
+  if (window.Site) {
+    const saved = Site.store.get("rates", null);
+    if (saved) useRates(saved.rates);
+    showRate();
+    if (!saved || Date.now() > saved.time_next_update_unix * 1000) fetch("https://open.er-api.com/v6/latest/USD").then(x => x.json()).then(d => {
+      if (d.result !== "success") return;
+      Site.store.set("rates", { rates: d.rates, time_last_update_unix: d.time_last_update_unix, time_next_update_unix: d.time_next_update_unix });
+      if (useRates(d.rates)) { showRate(); window.COMPARE.refresh?.(); }
+    }).catch(() => {});
+  }
+
+  const usd = p => azn(p) ? Math.round(azn(p) / FX.AZN) : null;
+  const round10 = v => Math.round(v / 10) * 10;
+  const SIGN = { "€": "EUR", "¥": "CNY", "₹": "INR" };
+  const startPrice = p => {
+    if (p.priceUSD) return `$${num(p.priceUSD)}`;
+    const m = /^([€¥₹])([\d\s,]+)/.exec(p.priceNote);
+    return m ? `≈ $${num(round10(m[2].replace(/\D/g, "") / FX[SIGN[m[1]]]))}` : p.priceNote;
+  };
+  const price = p => azn(p) ? `от $${num(usd(p))}` : /неизвестна/.test(p.priceNote) ? p.priceNote : `на старте ${startPrice(p)}`;
   const unit = (u, d) => v => v == null ? (d || "—") : `${String(v).replace(".", ",")}${u}`;
   const FORM = { Bar: "Моноблок", Foldable: "Складной", Flip: "Раскладушка" };
 
@@ -713,12 +741,12 @@ window.PHONE_PRICES_AZN = {
       { id: "form", all: "Все типы", get: p => FORM[p.form] },
       { id: "year", all: "Все годы", get: p => p.released.slice(0, 4) }
     ],
-    range: { label: "Новый до", step: 50, get: azn, fmt: v => `${num(v)} ₼` },
+    range: { label: "Новый до", step: 50, get: usd, fmt: v => `$${num(v)}` },
     sorts: [
       { id: "new", label: "Сначала новые", cmp: (a, b) => b.released.localeCompare(a.released) },
       { id: "old", label: "Сначала старые", cmp: (a, b) => a.released.localeCompare(b.released) },
-      { id: "cheap", label: "Сначала дешёвые", cmp: (a, b) => (azn(a) ?? 1e9) - (azn(b) ?? 1e9) },
-      { id: "pricey", label: "Сначала дорогие", cmp: (a, b) => (azn(b) ?? -1) - (azn(a) ?? -1) },
+      { id: "cheap", label: "Сначала дешёвые", cmp: (a, b) => (usd(a) ?? 1e9) - (usd(b) ?? 1e9) },
+      { id: "pricey", label: "Сначала дорогие", cmp: (a, b) => (usd(b) ?? -1) - (usd(a) ?? -1) },
       { id: "battery", label: "Большая батарея", cmp: (a, b) => (b.battery ?? 0) - (a.battery ?? 0) },
       { id: "screen", label: "Большой экран", cmp: (a, b) => b.display.size - a.display.size },
       { id: "light", label: "Самые лёгкие", cmp: (a, b) => a.weight - b.weight }
@@ -737,7 +765,7 @@ window.PHONE_PRICES_AZN = {
     art: (p, small) => `<div class="art photo phone-photo ${small ? "sm" : ""} ${p.form.toLowerCase()}" data-photo="${p.id}"><span class="sil" aria-hidden="true">${backArt(p)}</span></div>`,
     specs: [
       { group: "Общее", rows: [
-        { label: "Новый в Азербайджане", val: azn, fmt: v => v == null ? "нет свежей цены" : `от ${num(v)} ₼`, better: "low" },
+        { label: "Новый в Азербайджане", val: usd, fmt: (v, p) => v == null ? "нет свежей цены" : `от $${num(v)} (${num(azn(p))} ₼)`, better: "low" },
         { label: "Цена на старте", val: p => p.priceUSD, fmt: (v, p) => launch(p), better: "low" },
         { label: "Выход", val: p => p.released, fmt: fmtDate },
         { label: "Тип", val: p => FORM[p.form] },

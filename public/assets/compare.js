@@ -213,6 +213,14 @@
   }
 
   // ---- filters UI ----
+  function setRange() {
+    const vals = ITEMS.map(C.range.get).filter(v => v != null), r = $("#range");
+    r.min = Math.floor(Math.min(...vals) / C.range.step) * C.range.step;
+    r.max = r.value = state.range = state.rangeMax = Math.ceil(Math.max(...vals) / C.range.step) * C.range.step;
+    $("#range-out").textContent = C.range.fmt(state.range);
+  }
+  // Called by a page when its prices change after loading (a fresh exchange rate)
+  C.refresh = () => { if (C.range && state.range >= state.rangeMax) setRange(); render(); };
   function buildFilters() {
     const f = $("#filters");
     let html = `<input id="search" type="search" aria-label="Поиск">`;
@@ -232,12 +240,8 @@
     }));
     $("#sort").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
     if (C.range) {
-      const vals = ITEMS.map(C.range.get).filter(v => v != null);
-      const lo = Math.floor(Math.min(...vals) / C.range.step) * C.range.step;
-      const hi = Math.ceil(Math.max(...vals) / C.range.step) * C.range.step;
+      setRange();
       const r = $("#range");
-      r.min = lo; r.max = hi; r.value = hi; state.range = state.rangeMax = hi;
-      $("#range-out").textContent = C.range.fmt(hi);
       r.addEventListener("input", e => { state.range = +e.target.value; $("#range-out").textContent = C.range.fmt(state.range); renderGrid(); });
     }
   }
