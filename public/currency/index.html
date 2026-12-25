@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Jksi9r584pyxyCNWzZ4j6guNUwfqevOjwe1Ry9DOcoU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' https://en.wikipedia.org https://commons.wikimedia.org https://open.er-api.com https://vpic.nhtsa.dot.gov; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'none'; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Конвертер валют · Rafael.tools</title>
   <meta name="claude:search" content="Конвертер валют: азербайджанский манат, доллар, евро, рубль, турецкая лира, лари, тенге и другие валюты, ежедневный курс или свой курс вручную.">
@@ -83,9 +84,11 @@
       } else $("#pop-panel").hidden = true;
       Site.store.set("cur-pair", [f, t]);
     }
+    // Rates come from another site (or storage): keep only 3-letter codes with positive numbers.
+    const cleanRates = r => Object.fromEntries(Object.entries(r && typeof r === "object" ? r : {}).filter(([c, v]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(v) && v > 0));
     function use(d, old) {
-      rates = d.rates; codes = Object.keys(rates); options();
-      const when = new Date(d.time_last_update_unix * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+      rates = cleanRates(d.rates); if (!rates.USD) rates.USD = 1; codes = Object.keys(rates); options();
+      const when = new Date((+d.time_last_update_unix || Date.now() / 1000) * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
       $("#src").innerHTML = `${old ? "Нет связи, показан последний сохранённый курс. " : ""}Курс на ${when} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>`;
       $("#manual").hidden = true; render();
     }

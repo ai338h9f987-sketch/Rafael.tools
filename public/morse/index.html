@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ucK0dR7B4qhoRO9Z66UwtDhmZ/D2O3qYSZSMfsJwrz4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' https://en.wikipedia.org https://commons.wikimedia.org https://open.er-api.com https://vpic.nhtsa.dot.gov; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'none'; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Азбука Морзе · Rafael.tools</title>
   <meta name="claude:search" content="Переводчик азбуки Морзе: текст в точки и тире и обратно, русский и латинский алфавит, цифры и знаки. Можно проиграть сигнал звуком и вспышками с настройкой скорости и тона; ниже таблица всех кодов. Тёмная страница с тёплым сиянием.">
@@ -277,7 +278,7 @@
         }
         timers.push(setTimeout(() => {
           $("#lamp").classList.add("on");
-          if (highlightOut) out.innerHTML = Site.esc(morse.slice(0, idx)) + `<span class="cur">${morse[idx]}</span>` + Site.esc(morse.slice(idx + 1));
+          if (highlightOut) out.innerHTML = Site.esc(morse.slice(0, idx)) + `<span class="cur">${Site.esc(morse[idx])}</span>` + Site.esc(morse.slice(idx + 1));
         }, (start + .08) * 1000));
         timers.push(setTimeout(() => $("#lamp").classList.remove("on"), (start + dur + .08) * 1000));
       }

@@ -182,7 +182,10 @@
 
   // ---- US versions with specs (specs/<make>.json, from the EPA fuel-economy data) ----
   const files = new Map();
+  // Only the files the directory names: an id from a shared link must not lead anywhere else.
+  const SPEC_FILES = new Set(MODELS.map(m => m.file).filter(Boolean));
   const loadSpecs = file => {
+    if (!SPEC_FILES.has(file) || !/^[a-z0-9-]+$/.test(file)) return Promise.reject("unknown file");
     if (!files.has(file)) files.set(file, fetch(`specs/${file}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status))
       .catch(e => { files.delete(file); throw e; }));
     return files.get(file);
@@ -264,7 +267,7 @@
   function restorePending() {
     const ids = window.CompareUI ? CompareUI.pending().filter(id => id.startsWith("us-")) : [];
     for (const id of ids) {
-      const [, file, mi, vi] = /^us-(.+)-(\d+)-(\d+)$/.exec(id) || [];
+      const [, file, mi, vi] = /^us-([a-z0-9-]+)-(\d{1,4})-(\d{1,4})$/.exec(id) || [];
       if (!file) continue;
       loadSpecs(file).then(data => {
         const name = Object.keys(data)[+mi], m = MODELS.find(x => x.file === file && x.name === name);

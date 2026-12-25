@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-k0hfreaScuYPf7DEpHWv4I0AZVdwgwzojk3BT5LXSpQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' https://en.wikipedia.org https://commons.wikimedia.org https://open.er-api.com https://vpic.nhtsa.dot.gov; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'none'; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Продажи автомобилей · Rafael.tools</title>
   <meta name="claude:search" content="Статистика продаж новых автомобилей по странам и годам: Китай, США, Япония, Индия, Германия, Великобритания, Франция, Италия, Бразилия, Россия за 2019–2024 годы, рейтинг стран, рост и падение к прошлому году. Можно вставить свои месячные данные из таблицы и построить график по месяцам.">
@@ -155,9 +156,9 @@
     // ---- monthly user data ----
     const MONTHS = ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"];
     const COLORS = ["#ff2f3a", "#ffb347", "#ff6b4a", "#f2f2f2", "#9c9c9d", "#ffd8b0"];
-    let monthly = {};
+    let monthly = Object.create(null);
     function parseCsv() {
-      monthly = {};
+      monthly = Object.create(null);
       let ok = 0, bad = 0;
       for (const line of $("#csv").value.split(/\r?\n/)) {
         if (!line.trim()) continue;
@@ -166,7 +167,7 @@
         if (p.length < 4) { bad++; continue; }
         const [c, y, m] = p, v = parseFloat(p[3].replace(/\s/g, "").replace(",", "."));
         if (!+y || !(+m >= 1 && +m <= 12) || isNaN(v)) { if (ok || !/стран|country/i.test(c)) bad++; continue; }
-        ((monthly[c] ||= {})[+y] ||= Array(12).fill(null))[+m - 1] = v;
+        ((monthly[c] ||= Object.create(null))[+y] ||= Array(12).fill(null))[+m - 1] = v;
         ok++;
       }
       const cs = Object.keys(monthly);

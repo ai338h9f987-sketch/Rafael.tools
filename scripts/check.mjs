@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, normalize } from "node:path";
 import vm from "node:vm";
+import { securityErrors } from "./security-check.mjs";
 
 const errors = [];
 const load = (file, key) => {
@@ -98,5 +99,8 @@ for (const page of pages) {
   }
 }
 
+// ---- security: policy tags, unsafe code, published files, secrets, server headers ----
+errors.push(...securityErrors());
+
 if (errors.length) { console.error(errors.map(e => "✗ " + e).join("\n")); process.exit(1); }
-console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${usVersions} US versions, ${carPhotos} car photos, ${brands.length} brands valid; ${pages.length} pages' references exist`);
+console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${usVersions} US versions, ${carPhotos} car photos, ${brands.length} brands valid; ${pages.length} pages' references exist; security checks passed`);

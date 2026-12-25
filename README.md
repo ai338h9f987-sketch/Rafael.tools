@@ -57,52 +57,60 @@ public/              ← the website (deploy this folder)
   vin/, units/, currency/, password/, wheel/, gradient/, guess-brand/, guess-color/, morse-test/
   assets/vendor/     ← qrcode.js (MIT, Kazuhiko Arase)
   404.html, favicon.svg, robots.txt, _headers
-scripts/check.mjs    ← validates the catalog and file references
-deploy/              ← nginx config for the Docker image
-Dockerfile
+scripts/check.mjs    ← validates the catalog and file references, runs the security checks
+scripts/csp.mjs      ← writes each page's Content-Security-Policy (hashes of its inline scripts)
+scripts/security-check.mjs ← security rules checked before every deploy
+scripts/stamp.mjs    ← deploy step: ?v=hash on script and style links
+deploy/              ← hardened nginx config and security headers for the Docker image
+Dockerfile, docker-compose.yml
 netlify.toml, vercel.json, .github/workflows/
+SECURITY.md          ← what is protected, and how to report a problem
 ```
 
 ## Run locally
 
 ```bash
 npm start            # serves public/ at http://localhost:3000
-npm run check        # validates data/phones.js
+npm run check        # validates the data, file references and security rules
+npm run csp          # after editing an inline <script>: updates the pages' security policy
 ```
 
 You can also open `public/index.html` directly in a browser.
 
 ## Deploy
 
-Pick one option. In every case the publish directory is `public` and there's no build command.
+Every option runs the same two steps before publishing: `node scripts/check.mjs` (data, links and
+security checks; a failure stops the deploy) and `node scripts/stamp.mjs` (adds `?v=hash` to script
+and style links so browsers never mix old and new files). The published folder is `public`.
 
-### GitHub Pages
-1. Merge this branch into `main`.
-2. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-3. Each push to `main` runs `.github/workflows/pages.yml`, which checks the data and then deploys.
+| Host | What to do | Security headers from |
+|---|---|---|
+| **GitHub Pages** | Settings → Pages → Source: **GitHub Actions**. Every push to this branch or `main` deploys (`.github/workflows/pages.yml`). | page `<meta>` policy only (GitHub Pages sends no custom headers) |
+| **Netlify** | Import the repo; `netlify.toml` has the build command and folder. | `public/_headers` |
+| **Cloudflare Pages** | Build command `node scripts/check.mjs && node scripts/stamp.mjs`, output directory `public`. | `public/_headers` |
+| **Vercel** | Import the repo; `vercel.json` has the build command, folder and headers. | `vercel.json` |
+| **Docker** (Fly.io, Render, Railway, Cloud Run, Kubernetes, any server) | `docker compose up -d`, or the two commands below. | `deploy/security-headers.inc` |
+| **Bucket** (S3, GCS, Azure) | Run the two steps, upload `public/`, index `index.html`, error page `404.html`. Set the headers from `public/_headers` in the CDN in front. | your CDN |
 
-Note: GitHub Pages on a private repo needs a paid GitHub plan (Pro, Team or Enterprise).
-
-### Netlify
-Import the repo. `netlify.toml` already sets the publish directory to `public`.
-
-### Vercel
-Import the repo. `vercel.json` already sets the output directory to `public`, with no framework and no build.
-
-### Cloudflare Pages
-Create a project from the repo. Set **Build command** to empty and **Build output directory** to `public`.
-Cloudflare picks up the headers in `public/_headers`.
-
-### Docker (any server or container platform)
 ```bash
-docker build -t phonecompare .
-docker run -p 8080:8080 phonecompare
+docker build -t rafael-tools .
 ```
-This is nginx (unprivileged, port 8080) with gzip, security headers, a 404 page and a `/healthz` endpoint.
-It works on Fly.io, Render, Railway, Cloud Run, Kubernetes and similar platforms.
+```bash
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true rafael-tools
+```
 
-### Any static host or bucket (S3, GCS, Azure)
-Upload the contents of `public/` and set `index.html` as the index document and `404.html` as the error document.
+The image checks the site while it builds, then serves it with nginx as a non-root user on port 8080,
+with a `/healthz` endpoint for health checks. `docker-compose.yml` runs it read-only, without Linux
+capabilities and with memory and process limits. Behind a load balancer, put TLS there; nginx's rate
+limit counts per client address, so configure `set_real_ip_from` for your proxy if all requests reach
+nginx from one address.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for what is protected and how. In short: the site has no server code,
+database or accounts, so SQL injection and IDOR have nothing to act on; every page has a strict
+Content-Security-Policy against XSS; nginx refuses path traversal, hidden files, folder listings and
+anything but GET/HEAD; and `scripts/security-check.mjs` blocks a deploy that breaks these rules.
 
 ## Add or edit phones and cars
 

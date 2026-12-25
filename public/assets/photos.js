@@ -26,6 +26,8 @@
   }, 500); };
 
   // ---- lookups, batched: Wikipedia article images, and Commons files in two sizes ----
+  // Only https images from Wikimedia's own image server are shown.
+  const safeSrc = u => typeof u === "string" && /^https:\/\/upload\.wikimedia\.org\/[^\s"'<>]+$/.test(u) ? u : null;
   const api = (host, params) => fetch(`https://${host}/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...params })}`)
     .then(r => r.ok ? r.json() : Promise.reject(r.status));
 
@@ -38,7 +40,7 @@
         const resolve = t => { let x = t, n = 0; while (alias[x] && n++ < 5) x = alias[x]; return x; };
         for (const t of titles) {
           const pg = pages[resolve(t)];
-          cache["t:" + t] = pg?.thumbnail?.source && pg.pageimage ? { src: pg.thumbnail.source, file: pg.pageimage } : null;
+          cache["t:" + t] = safeSrc(pg?.thumbnail?.source) && pg.pageimage ? { src: pg.thumbnail.source, file: String(pg.pageimage) } : null;
         }
       });
   }
@@ -48,7 +50,7 @@
       .then(j => {
         const alias = {}, urls = {};
         for (const m of j.query?.normalized || []) alias[m.from] = m.to;
-        for (const pg of j.query?.pages || []) { const i = pg.imageinfo?.[0]; if (i) urls[pg.title] = i.thumburl || i.url; }
+        for (const pg of j.query?.pages || []) { const i = pg.imageinfo?.[0]; if (i) urls[pg.title] = safeSrc(i.thumburl || i.url); }
         for (const f of files) {
           const t = "File:" + f, src = urls[alias[t] || t];
           cache[(big ? "F:" : "f:") + f] = src ? { src, file: f } : null;

@@ -1,0 +1,4 @@
+Contact: https://github.com/ai338h9f987-sketch/Rafael.tools/security/advisories/new
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: ru, en
+Policy: https://github.com/ai338h9f987-sketch/Rafael.tools/blob/main/SECURITY.md

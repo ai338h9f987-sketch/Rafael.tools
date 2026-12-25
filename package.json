@@ -1,9 +1,11 @@
 {
-  "name": "rafael-tools-phonecompare",
+  "name": "rafael-tools",
   "private": true,
-  "description": "Static smartphone comparison site",
+  "description": "Rafael.tools: free browser tools (static site)",
   "scripts": {
     "start": "npx --yes serve@14 public -l 3000",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "csp": "node scripts/csp.mjs",
+    "build": "node scripts/check.mjs && node scripts/stamp.mjs"
   }
 }
