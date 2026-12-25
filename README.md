@@ -35,6 +35,12 @@ python3 scripts/build-models.py <auto-parts-db>/dist/esm/data/brands.js
 python3 scripts/build-specs.py vehicles.csv
 ```
 
+Фотографии моделей (`public/cars/photos.json`, «Марка|Модель» → файл на Wikimedia Commons) подбирает скрипт `scripts/build-photos.py`: главное фото статьи о модели в английской Википедии, статьи, на которую Википедия перенаправляет её название, или базовой модели для комплектаций («Model 3 Long Range» → Tesla Model 3). Берутся только свободные фото, и только если заголовок статьи называет саму модель. Для остальных моделей сайт ищет фото прямо в браузере посетителя: поиск по Википедии, затем по Wikimedia Commons, с той же проверкой названия.
+
+```bash
+python3 scripts/build-photos.py <папка-кэша> --no-search
+```
+
 QR-коды кодирует библиотека [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase, лицензия MIT), копия лежит в `public/assets/vendor/qrcode.js`.
 
 Общие файлы: `public/assets/site.css` (дизайн), `site.js` (меню, список инструментов), `compare.js` (движок сравнения), `color.js` (работа с цветом).
