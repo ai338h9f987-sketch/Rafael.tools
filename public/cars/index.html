@@ -19,7 +19,7 @@
   <section class="hero" id="top">
     <div class="aurora"></div>
     <div class="hero-inner">
-      <a class="eyebrow" href="#all-models"><span class="eyebrow-dot"></span><span>3 740+ моделей · 14 000+ версий с характеристиками</span><span class="eyebrow-sep"></span><span>поиск по <span data-key-hint>⌘K</span></span></a>
+      <a class="eyebrow" href="#catalog"><span class="eyebrow-dot"></span><span>3 740+ моделей · 14 000+ версий с характеристиками</span><span class="eyebrow-sep"></span><span>поиск по <span data-key-hint>⌘K</span></span></a>
       <h1 class="hero-title">Сравните четыре машины <br>и выберите <span class="warm-word">лучшую</span>.</h1>
       <p class="hero-sub">Мощность, разгон, расход, размеры и багажник в одной таблице. Лучшее значение в каждой строке подсвечивается.</p>
       <div class="keycaps">
@@ -40,15 +40,22 @@
         <ul class="cmd-list" id="cmd-list" role="listbox"></ul>
         <div class="cmd-foot"><span>↑↓ выбор · ↵ добавить · esc закрыть</span><span class="cmd-brand">Rafael.tools</span></div>
       </div>
-      <a class="ghost-pill" href="#all-models">Все марки и модели <span aria-hidden="true">→</span></a>
+      <a class="ghost-pill" href="#catalog">Все марки и модели <span aria-hidden="true">→</span></a>
     </div>
   </section>
 
   <main class="wrap">
     <section id="catalog">
-      <div class="section-head"><h2>Каталог</h2><p class="result-count" id="result-count"></p></div>
-      <div class="filters" id="filters"></div>
-      <div class="grid" id="grid"></div>
+      <div class="section-head"><h2>Каталог</h2><p class="result-count" id="dir-count"></p></div>
+      <p class="section-lead">Все марки и модели в одном списке: 215 марок и больше 3 740 моделей с поколениями и годами выпуска, от Lada и УАЗ до Ferrari. У 140 популярных моделей есть подробные характеристики с мощностью, разгоном и размерами, у 2 000 моделей кнопка «Характеристики» со всеми версиями для рынка США с 1984 по 2020 год (двигатель, коробка, привод, расход, CO₂, запас хода). Любую из них можно добавить к сравнению.</p>
+      <div class="filters">
+        <input id="dir-q" type="search" aria-label="Поиск модели">
+        <select id="dir-brand" aria-label="Марка"></select>
+        <select id="dir-era" aria-label="Годы"></select>
+        <select id="dir-sort" aria-label="Сортировка"><option value="">Сначала популярные</option><option value="name">По алфавиту</option><option value="new">Сначала новые</option><option value="old">Сначала старые</option></select>
+      </div>
+      <div class="grid" id="dir-grid"></div>
+      <div class="grid-more" id="dir-more"></div>
     </section>
 
     <section id="compare">
@@ -64,18 +71,6 @@
       <div id="compare-body"></div>
     </section>
 
-    <section id="all-models">
-      <div class="section-head"><h2>Все марки и модели</h2><p class="result-count" id="dir-count"></p></div>
-      <p class="section-lead">Справочник всех моделей: 215 марок и больше 3 740 моделей с поколениями и годами выпуска, от Lada и УАЗ до Ferrari. У 2 000 моделей есть кнопка «Характеристики»: все их версии для рынка США с 1984 по 2020 год (двигатель, коробка, привод, расход, CO₂, запас хода), каждую можно добавить к сравнению. У 140 моделей есть подробные характеристики с мощностью, разгоном и размерами.</p>
-      <div class="filters">
-        <input id="dir-q" type="search" aria-label="Поиск модели">
-        <select id="dir-brand" aria-label="Марка"></select>
-        <select id="dir-era" aria-label="Годы"></select>
-      </div>
-      <div class="grid" id="dir-grid"></div>
-      <div class="grid-more" id="dir-more"></div>
-    </section>
-
     <p class="disclaimer" id="method">Характеристики приблизительные: по открытым данным производителей для указанной версии двигателя и коробки. В разных странах и комплектациях они отличаются, а пустые поля значат, что точных данных нет. Перед покупкой проверьте у дилера. Список марок, моделей и поколений взят из открытой базы auto-parts-db (лицензия MIT). Версии для рынка США и их характеристики: Агентство по охране окружающей среды и Министерство энергетики США, fueleconomy.gov (открытые данные); расход пересчитан из миль на галлон. Фотографии из Википедии. «Лучшее» означает самое большое или самое маленькое значение в строке.</p>
   </main>
 
@@ -86,9 +81,9 @@
   <div data-site-footer></div>
   <script src="../assets/site.js"></script>
   <script src="../assets/photos.js"></script>
+  <script src="models.js"></script>
   <script src="data.js"></script>
   <script src="../assets/compare.js"></script>
-  <script src="models.js"></script>
   <script src="directory.js"></script>
 </body>
 </html>

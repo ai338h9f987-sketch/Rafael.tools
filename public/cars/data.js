@@ -248,7 +248,11 @@ window.CARS = [
     items: A,
     noun: ["машина", "машины", "машин"],
     icon: "car",
-    caption: key => `${A.length} ${Site.plural(A.length, ["модель", "модели", "моделей"])} · ${new Set(A.map(p => p.brand)).size} марок · ${key} — поиск`,
+    // Counts the whole catalog (cars/models.js) when it is loaded, else the detailed cars alone.
+    caption: key => {
+      const D = window.CAR_MODELS, n = window.CAR_COUNT || (D ? D.reduce((a, d) => a + d[1].length, 0) : A.length), makes = D ? D.length : new Set(A.map(p => p.brand)).size;
+      return `${Site.fmtNum(n)} ${Site.plural(n, ["модель", "модели", "моделей"])} · ${makes} ${Site.plural(makes, ["марка", "марки", "марок"])} · ${key} — поиск`;
+    },
     presets: {
       people: ["lada-granta", "lada-vesta", "kia-rio", "vw-polo"],
       business: ["toyota-camry", "bmw-330i", "mercedes-c200", "tesla-model-3"]

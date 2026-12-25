@@ -57,7 +57,9 @@
   // Long catalogs show one page of cards at a time; changing the search, filters or sort starts again from page one.
   const PAGE = 24;
   let shown = PAGE, lastView = "";
+  // A page may leave out the engine's own catalog (the car page lists every model with cars/directory.js).
   function renderGrid() {
+    if (!$("#grid")) return;
     const list = filtered();
     const view = JSON.stringify([state.q, state.filters, state.range, state.sort]);
     if (view !== lastView) { shown = PAGE; lastView = view; }
@@ -236,6 +238,7 @@
 
   // ---- filters UI ----
   function setRange() {
+    if (!$("#range-out")) return;
     const vals = ITEMS.map(C.range.get).filter(v => v != null), r = $("#range");
     r.min = Math.floor(Math.min(...vals) / C.range.step) * C.range.step;
     r.max = r.value = state.range = state.rangeMax = Math.ceil(Math.max(...vals) / C.range.step) * C.range.step;
@@ -245,6 +248,7 @@
   C.refresh = () => { if (C.range && state.range >= state.rangeMax) setRange(); render(); };
   function buildFilters() {
     const f = $("#filters");
+    if (!f) return;
     let html = `<input id="search" type="search" aria-label="Поиск">`;
     for (const s of C.selects || []) {
       const opts = [...new Set(ITEMS.map(s.get))].sort((a, b) => String(a).localeCompare(String(b), "ru"));

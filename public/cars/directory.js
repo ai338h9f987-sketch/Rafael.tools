@@ -107,8 +107,16 @@
     alt: id => id.slice(2).replace("|", " ")
   });
 
-  const state = { q: "", brand: "", era: "", shown: PAGE, view: "" };
+  const state = { q: "", brand: "", era: "", sort: "", shown: PAGE, view: "" };
   const byName = (a, b) => a.brand.localeCompare(b.brand, "ru") || a.name.localeCompare(b.name, "ru", { numeric: true });
+  // Popular first: the cars with full specs, then models with US versions, then the rest; newest first inside each.
+  const rank = m => m.specs.length ? 0 : m.n ? 1 : 2;
+  const SORTS = {
+    "": (a, b) => rank(a) - rank(b) || (b.to || 9999) - (a.to || 9999) || b.from - a.from || byName(a, b),
+    name: byName,
+    new: (a, b) => b.from - a.from || byName(a, b),
+    old: (a, b) => a.from - b.from || byName(a, b)
+  };
 
   function list() {
     const words = norm(state.q).split(/\s+/).filter(Boolean);
@@ -117,7 +125,7 @@
       (state.era !== "now" || m.current) &&
       (state.era !== "specs" || m.specs.length || m.n) &&
       words.every(w => m.words.some(t => t.startsWith(w)) || m.snd.some(t => t.startsWith(sound(w))))
-    ).sort(byName);
+    ).sort(SORTS[state.sort]);
   }
 
   function card(m) {
@@ -144,7 +152,7 @@
   }
 
   function render() {
-    const view = JSON.stringify([state.q, state.brand, state.era]);
+    const view = JSON.stringify([state.q, state.brand, state.era, state.sort]);
     if (view !== state.view) { state.view = view; state.shown = PAGE; }
     const all = list();
     $("#dir-count").textContent = `${S.fmtNum(all.length)} из ${S.fmtNum(MODELS.length)} моделей`;
@@ -245,6 +253,10 @@
   }
 
   function init() {
+    // The caption counts the catalog: the directory plus the detailed cars it did not list.
+    window.CAR_COUNT = MODELS.length;
+    const cap = $("#caption");
+    if (cap && window.COMPARE?.caption) cap.textContent = cap.textContent.replace(/^[\d\s\u00a0]+\S+/, COMPARE.caption("").split(" · ")[0]);
     const brands = DATA.map(d => d[0]).sort((a, b) => a.localeCompare(b, "ru"));
     $("#dir-brand").innerHTML = `<option value="">Все марки (${brands.length})</option>` + brands.map(b => `<option>${esc(b)}</option>`).join("");
     const withSpecs = MODELS.filter(m => m.specs.length || m.n).length;
@@ -252,6 +264,7 @@
     $("#dir-q").addEventListener("input", e => { state.q = e.target.value; render(); });
     $("#dir-brand").addEventListener("change", e => { state.brand = e.target.value; render(); });
     $("#dir-era").addEventListener("change", e => { state.era = e.target.value; render(); });
+    $("#dir-sort").addEventListener("change", e => { state.sort = e.target.value; render(); });
     $("#dir-more").addEventListener("click", e => { if (e.target.closest("button")) { state.shown += PAGE; render(); } });
     $("#dir-grid").addEventListener("click", e => {
       const b = e.target.closest("[data-cmp]");
@@ -263,6 +276,8 @@
     });
     document.addEventListener("compare:change", render);
     restorePending();
+    // Old links pointed at the separate "all models" list, which is now the catalog.
+    if (location.hash === "#all-models") requestAnimationFrame(() => $("#catalog").scrollIntoView());
     render();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
