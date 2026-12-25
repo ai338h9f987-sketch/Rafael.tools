@@ -296,6 +296,9 @@ window.CARS = [
       ]},
       { group: "Расход и запас хода", rows: [
         { label: "Расход (смешанный)", val: p => p.fuel, fmt: unit(" л/100 км"), better: "low" },
+        { label: "Город / трасса", val: p => p.city, fmt: (v, p) => v == null ? "—" : `${dec(p.city)} / ${dec(p.hwy)} л/100 км` },
+        { label: "Выброс CO₂", val: p => p.co2, fmt: unit(" г/км"), better: "low" },
+        { label: "Расход электроэнергии", val: p => p.kwh, fmt: unit(" кВт·ч/100 км"), better: "low" },
         { label: "Запас хода (электро)", val: p => p.range, fmt: unit(" км"), better: "high" },
         { label: "Бак", val: p => p.tank, fmt: unit(" л") }
       ]},

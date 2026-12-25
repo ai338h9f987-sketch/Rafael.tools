@@ -23,9 +23,14 @@
   };
 
   // ---- url hash (#compare=id1,id2) ----
+  // Ids in a shared link that other scripts add later (e.g. US versions from the model directory).
+  let pending = [];
   function readHash() {
     const m = location.hash.match(/compare=([^&]+)/);
-    if (m) state.selected = decodeURIComponent(m[1]).split(",").filter(id => byId[id]).slice(0, MAX);
+    if (!m) return;
+    const ids = decodeURIComponent(m[1]).split(",").slice(0, MAX);
+    state.selected = ids.filter(id => byId[id]);
+    pending = ids.filter(id => !byId[id]);
   }
   function writeHash() {
     const keep = location.hash && !location.hash.startsWith("#compare=") ? location.hash : "";
@@ -212,7 +217,14 @@
     MAX,
     has: id => state.selected.includes(id),
     count: () => state.selected.length,
-    toggle: id => { if (byId[id]) toggle(id); }
+    toggle: id => { if (byId[id]) toggle(id); },
+    // Makes an item comparable without listing it in the catalog; restores it if a shared link named it.
+    register: item => {
+      byId[item.id] = item;
+      const i = pending.indexOf(item.id);
+      if (i >= 0) { pending.splice(i, 1); if (state.selected.length < MAX) { state.selected.push(item.id); render(); } }
+    },
+    pending: () => pending.slice()
   };
 
   function toggle(id) {

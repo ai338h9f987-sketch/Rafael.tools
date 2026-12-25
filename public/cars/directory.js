@@ -51,15 +51,15 @@
   const years = (a, b) => b == null ? `с ${a}` : a === b ? `${a}` : `${a}–${b}`;
   const nowYear = new Date().getFullYear();
   const MODELS = [];
-  for (const [brand, models] of DATA) {
-    for (const [name, gens] of models) {
+  for (const [brand, models, file] of DATA) {
+    for (const [name, gens, n] of models) {
       const from = Math.min(...gens.map(g => g[1]).filter(Number.isFinite));
       const current = gens.some(g => g[2] == null || g[2] >= nowYear);
       const to = current ? null : Math.max(...gens.map(g => g[2]));
       const id = `m:${brand}|${name}`;
       MODELS.push({
-        id, brand, name, gens, from, to, current, specs: [],
-        hay: norm(`${brand} ${LATIN[brand] || ""} ${RU[brand] || ""} ${name} ${gens.map(g => g[0]).join(" ")}`)
+        id, brand, name, gens, from, to, current, specs: [], file, n,
+        hay: norm(`${brand} ${LATIN[brand] || ""} ${RU[brand] || ""} ${name} ${gens.map(g => g[0]).filter(g => g !== "Модельные годы в США").join(" ")}`)
       });
       const last = MODELS[MODELS.length - 1], split = t => t.split(/[\s()«»"',./+-]+/).filter(Boolean);
       last.words = split(last.hay); last.snd = split(sound(last.hay));
@@ -115,7 +115,7 @@
     return MODELS.filter(m =>
       (!state.brand || m.brand === state.brand) &&
       (state.era !== "now" || m.current) &&
-      (state.era !== "specs" || m.specs.length) &&
+      (state.era !== "specs" || m.specs.length || m.n) &&
       words.every(w => m.words.some(t => t.startsWith(w)) || m.snd.some(t => t.startsWith(sound(w))))
     ).sort(byName);
   }
@@ -129,15 +129,16 @@
       const c = CARS.find(x => x.id === id), on = ui && ui.has(id), full = ui && !on && ui.count() >= ui.MAX;
       return `<button class="${on ? "ghost-pill" : "keycap sm"}" type="button" data-cmp="${id}" ${full ? "disabled" : ""}>${on ? "✓" : "+"} ${esc(c.model)}</button>`;
     }).join("");
+    const us = m.n ? `<button class="ghost-pill sm specs-btn" type="button" data-specs="${esc(m.id)}">Характеристики · ${m.n} ${S.plural(m.n, ["версия", "версии", "версий"])}</button>` : "";
     return `<article class="card dir-card">
       <div class="art car photo" data-photo="${esc(m.id)}"><span class="sil" aria-hidden="true">${sil}</span></div>
       <div class="card-body">
         <div class="brand">${esc(m.brand)}</div>
         <h3>${esc(m.name)}</h3>
         <div class="card-price">${years(m.from, m.to)} · ${m.gens.length} ${S.plural(m.gens.length, ["поколение", "поколения", "поколений"])}</div>
-        <ul class="keys gens">${gens.map(g => `<li><span>${esc(g[0])}</span>${years(g[1], g[2])}</li>`).join("")}</ul>
+        <ul class="keys gens">${gens.map(g => `<li><span>${esc(g[0] === "Модельные годы в США" ? "Модельные годы (США)" : g[0])}</span>${years(g[1], g[2])}</li>`).join("")}</ul>
         ${extra > 0 ? `<p class="gens-more">и ещё ${extra} ${S.plural(extra, ["поколение", "поколения", "поколений"])} раньше</p>` : ""}
-        ${btns ? `<div class="dir-cmp"><span>Сравнить характеристики:</span>${btns}</div>` : ""}
+        ${btns || us ? `<div class="dir-cmp">${us}${btns ? `<span>Подробное сравнение:</span>${btns}` : ""}</div>` : ""}
       </div>
     </article>`;
   }
@@ -153,10 +154,100 @@
     $("#dir-more").innerHTML = rest > 0 ? `<button class="ghost-pill" type="button">Показать ещё ${Math.min(PAGE, rest)} · осталось ${S.fmtNum(rest)}</button>` : "";
   }
 
+  // ---- US versions with specs (specs/<make>.json, from the EPA fuel-economy data) ----
+  const files = new Map();
+  const loadSpecs = file => {
+    if (!files.has(file)) files.set(file, fetch(`specs/${file}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .catch(e => { files.delete(file); throw e; }));
+    return files.get(file);
+  };
+  // One version as a comparison item, shaped like the detailed cars in data.js.
+  function usItem(m, data, mi, vi) {
+    const [model, y1, y2, displ, cyl, gearbox, drive, fuelType, body, shape, comb, city, hwy, co2, range, kwh, boost, motor] = data[m.name][vi];
+    const ev = fuelType === "Электро";
+    const engine = ev ? `Электромотор${motor ? ` ${motor}` : ""}` :
+      `${displ ? `${String(displ).replace(".", ",")} л` : ""}${cyl ? `, ${cyl} цил.` : ""}${boost ? `, ${boost}` : ""}${motor ? ` + ${motor}` : ""}`.replace(/^, /, "");
+    return { id: `us-${m.file}-${mi}-${vi}`, brand: m.brand, model, gen: `рынок США, ${years(y1, y2)}`, country: "версия для США",
+      body, shape, from: y1, engine, fuelType, power: null, torque: null, accel: null, vmax: null, fuel: comb, range,
+      drive: drive || "—", gearbox, length: null, width: null, height: null, wheelbase: null, clearance: null, weight: null,
+      trunk: null, tank: null, city, hwy, co2, kwh, dirId: m.id };
+  }
+  function registerUs(m, data, mi, vi) {
+    const it = usItem(m, data, mi, vi);
+    if (window.WikiPhotos) WikiPhotos({ titles: { [it.id]: titlesFor(m) }, alt: () => `${it.brand} ${it.model}` });
+    if (window.CompareUI) CompareUI.register(it);
+    return it;
+  }
+
+  let dlg, dlgModel = null;
+  function openSpecs(m) {
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.className = "spec-dialog";
+      dlg.innerHTML = `<div class="sd-head"><div><div class="brand" id="sd-brand"></div><h3 id="sd-title"></h3><p class="sd-sub" id="sd-sub"></p></div>
+        <button class="sd-close" type="button" aria-label="Закрыть">×</button></div>
+        <div class="sd-filters"><select id="sd-fuel" aria-label="Топливо"></select><select id="sd-drive" aria-label="Привод"></select></div>
+        <div class="sd-body" id="sd-body"></div>
+        <p class="sd-note">Версии для рынка США по данным EPA и Министерства энергетики США (fueleconomy.gov), модельные годы 1984–2020. Расход пересчитан из миль на галлон, мощность в этих данных не указана.</p>`;
+      document.body.append(dlg);
+      dlg.querySelector(".sd-close").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener("change", () => dlgModel && renderSpecs());
+      dlg.addEventListener("click", e => {
+        const b = e.target.closest("[data-us]");
+        if (!b || !window.CompareUI) return;
+        CompareUI.toggle(b.dataset.us);
+        S.toast(CompareUI.has(b.dataset.us) ? "Добавлено к сравнению" : "Убрано из сравнения");
+        renderSpecs();
+      });
+    }
+    dlgModel = { m, data: null };
+    dlg.querySelector("#sd-brand").textContent = m.brand;
+    dlg.querySelector("#sd-title").textContent = m.name;
+    dlg.querySelector("#sd-sub").textContent = `${m.n} ${S.plural(m.n, ["версия", "версии", "версий"])} с характеристиками`;
+    dlg.querySelector("#sd-body").innerHTML = `<p class="empty">Загрузка…</p>`;
+    dlg.querySelector("#sd-fuel").innerHTML = dlg.querySelector("#sd-drive").innerHTML = "";
+    dlg.showModal();
+    loadSpecs(m.file).then(data => {
+      dlgModel.data = data;
+      const vs = data[m.name] || [];
+      const opts = (sel, i, all) => { sel.innerHTML = `<option value="">${all}</option>` + [...new Set(vs.map(v => v[i]).filter(Boolean))].map(o => `<option>${esc(o)}</option>`).join(""); };
+      opts(dlg.querySelector("#sd-fuel"), 7, "Любое топливо");
+      opts(dlg.querySelector("#sd-drive"), 6, "Любой привод");
+      renderSpecs();
+    }, () => { dlg.querySelector("#sd-body").innerHTML = `<p class="empty">Не удалось загрузить характеристики. Проверьте интернет и откройте ещё раз.</p>`; });
+  }
+  function renderSpecs() {
+    const { m, data } = dlgModel;
+    if (!data) return;
+    const mi = Object.keys(data).indexOf(m.name), fuelF = dlg.querySelector("#sd-fuel").value, driveF = dlg.querySelector("#sd-drive").value;
+    const ui = window.CompareUI, dec = v => String(v).replace(".", ",");
+    const rows = (data[m.name] || []).map((v, vi) => ({ v, vi })).filter(({ v }) => (!fuelF || v[7] === fuelF) && (!driveF || v[6] === driveF));
+    dlg.querySelector("#sd-body").innerHTML = rows.length ? `<table class="sd-table"><thead><tr><th>Годы</th><th>Версия</th><th>Двигатель</th><th>Коробка</th><th>Привод</th><th>Топливо</th><th>Расход, л/100 км<br><small>смешанный · город / трасса</small></th><th>CO₂, г/км</th><th>Запас хода</th><th></th></tr></thead><tbody>${rows.map(({ v, vi }) => {
+      const it = registerUs(m, data, mi, vi), on = ui && ui.has(it.id), full = ui && !on && ui.count() >= ui.MAX;
+      const use = it.fuel != null ? `<b>${dec(it.fuel)}</b> · ${dec(it.city)} / ${dec(it.hwy)}` : it.kwh ? `${dec(it.kwh)} кВт·ч/100 км` : "—";
+      return `<tr><td>${years(v[1], v[2])}</td><td>${esc(v[0])}</td><td>${esc(it.engine || "—")}</td><td>${esc(v[5])}</td><td>${esc(v[6] || "—")}</td><td>${esc(v[7])}</td><td>${use}</td><td>${v[13] ?? "—"}</td><td>${v[14] ? `${v[14]} км` : "—"}</td>
+        <td><button class="${on ? "ghost-pill" : "keycap"} sm" type="button" data-us="${it.id}" ${full ? "disabled" : ""}>${on ? "✓ В сравнении" : "+ Сравнить"}</button></td></tr>`;
+    }).join("")}</tbody></table>` : `<p class="empty">Нет версий с такими параметрами.</p>`;
+  }
+
+  // A shared link may name US versions: load their makes and put them back into the comparison.
+  function restorePending() {
+    const ids = window.CompareUI ? CompareUI.pending().filter(id => id.startsWith("us-")) : [];
+    for (const id of ids) {
+      const [, file, mi, vi] = /^us-(.+)-(\d+)-(\d+)$/.exec(id) || [];
+      if (!file) continue;
+      loadSpecs(file).then(data => {
+        const name = Object.keys(data)[+mi], m = MODELS.find(x => x.file === file && x.name === name);
+        if (m && data[name][+vi]) registerUs(m, data, +mi, +vi);
+      }, () => {});
+    }
+  }
+
   function init() {
     const brands = DATA.map(d => d[0]).sort((a, b) => a.localeCompare(b, "ru"));
     $("#dir-brand").innerHTML = `<option value="">Все марки (${brands.length})</option>` + brands.map(b => `<option>${esc(b)}</option>`).join("");
-    const withSpecs = MODELS.filter(m => m.specs.length).length;
+    const withSpecs = MODELS.filter(m => m.specs.length || m.n).length;
     $("#dir-era").innerHTML = `<option value="">Все годы</option><option value="now">Выпускаются сейчас</option><option value="specs">С характеристиками (${withSpecs})</option>`;
     $("#dir-q").addEventListener("input", e => { state.q = e.target.value; render(); });
     $("#dir-brand").addEventListener("change", e => { state.brand = e.target.value; render(); });
@@ -166,7 +257,12 @@
       const b = e.target.closest("[data-cmp]");
       if (b && window.CompareUI) { CompareUI.toggle(b.dataset.cmp); S.toast(CompareUI.has(b.dataset.cmp) ? "Добавлено к сравнению" : "Убрано из сравнения"); }
     });
+    $("#dir-grid").addEventListener("click", e => {
+      const b = e.target.closest("[data-specs]");
+      if (b) openSpecs(MODELS.find(m => m.id === b.dataset.specs));
+    });
     document.addEventListener("compare:change", render);
+    restorePending();
     render();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

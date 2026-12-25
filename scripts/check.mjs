@@ -51,8 +51,18 @@ if (!cars?.length) errors.push("cars: empty");
 // ---- full model directory ----
 const dir = load("public/cars/models.js", "CAR_MODELS");
 let dirModels = 0;
-for (const [make, models] of dir || []) {
+let usVersions = 0;
+for (const [make, models, file] of dir || []) {
   if (!make || !models?.length) errors.push(`models/${make}: no models`);
+  if (file) {
+    const p = `public/cars/specs/${file}.json`;
+    if (!existsSync(p)) errors.push(`models/${make}: missing ${p}`);
+    else {
+      const specs = JSON.parse(readFileSync(p, "utf8"));
+      for (const [name, , n] of models) if (n && specs[name]?.length !== n) errors.push(`specs/${make} ${name}: ${n} versions listed, ${specs[name]?.length} in file`);
+      usVersions += Object.values(specs).reduce((a, v) => a + v.length, 0);
+    }
+  }
   for (const [name, gens] of models || []) {
     dirModels++;
     if (!name || !gens?.length || !gens.every(([g, a, b]) => g && num(a) && (b === null || num(b)))) errors.push(`models/${make} ${name}: bad generations`);
@@ -79,4 +89,4 @@ for (const page of pages) {
 }
 
 if (errors.length) { console.error(errors.map(e => "✗ " + e).join("\n")); process.exit(1); }
-console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${brands.length} brands valid; ${pages.length} pages' references exist`);
+console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${usVersions} US versions, ${brands.length} brands valid; ${pages.length} pages' references exist`);
