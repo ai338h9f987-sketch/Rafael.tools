@@ -94,6 +94,13 @@
   // Photos: the model's English Wikipedia article. Soviet and Russian models go by their
   // English article names: "ГАЗ 21 «Волга»" → "GAZ-21", Lada "2107" → "VAZ-2107", "Патриот" → "UAZ Patriot".
   const latinWords = t => t.toLowerCase().replace(/[а-яё]/g, ch => TR[ch]).replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+  // What to search for when no article has a photo: the title must have the model's own words and the make.
+  function searchFor(m) {
+    const L = LATIN[m.brand] || m.brand, name = /[А-Яа-яЁё]/.test(m.name) ? latinWords(m.name.replace(/[«»"]/g, "")) : m.name;
+    const w = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+    const make = [...new Set([...w(m.brand.replace(/[А-Яа-яЁё]/g, "")), ...w(L), ...(m.brand === "Lada" ? ["vaz", "zhiguli"] : [])])];
+    return { q: `${L} ${name}`, words: w(name).filter(x => !make.includes(x)), make };
+  }
   function titlesFor(m) {
     const L = LATIN[m.brand] || m.brand, num = /^(\d+)/.exec(m.name), out = [];
     if (num && m.brand === "Lada") out.push(`VAZ-${num[1]}`);
@@ -102,9 +109,20 @@
     else if (!num) out.push(`${L} ${latinWords(m.name.replace(/[«»"]/g, ""))}`);
     return out;
   }
-  if (window.WikiPhotos) WikiPhotos({
-    titles: Object.fromEntries(MODELS.map(m => [m.id, titlesFor(m)]).filter(([, t]) => t.length)),
-    alt: id => id.slice(2).replace("|", " ")
+  // Photos found ahead of time by scripts/build-photos.py (photos.json, "Make|Model" -> Commons path);
+  // a model without one there is looked up on Wikipedia by its article names.
+  let PHOTO_PATHS = {};
+  const photoAlt = id => id.slice(2).replace("|", " ");
+  const photosReady = fetch("photos.json").then(r => r.ok ? r.json() : {}).catch(() => ({})).then(p => {
+    PHOTO_PATHS = p;
+    if (!window.WikiPhotos) return;
+    const paths = {}, titles = {}, search = {};
+    for (const m of MODELS) {
+      const path = p[m.id.slice(2)];
+      if (path) paths[m.id] = path;
+      else { const t = titlesFor(m); if (t.length) titles[m.id] = t; search[m.id] = searchFor(m); }
+    }
+    WikiPhotos({ paths, titles, search, alt: photoAlt });
   });
 
   const state = { q: "", brand: "", era: "", sort: "", shown: PAGE, view: "" };
@@ -182,7 +200,10 @@
   }
   function registerUs(m, data, mi, vi) {
     const it = usItem(m, data, mi, vi);
-    if (window.WikiPhotos) WikiPhotos({ titles: { [it.id]: titlesFor(m) }, alt: () => `${it.brand} ${it.model}` });
+    if (window.WikiPhotos) {
+      const path = PHOTO_PATHS[m.id.slice(2)], alt = () => `${it.brand} ${it.model}`;
+      WikiPhotos(path ? { paths: { [it.id]: path }, alt } : { titles: { [it.id]: titlesFor(m) }, search: { [it.id]: searchFor(m) }, alt });
+    }
     if (window.CompareUI) CompareUI.register(it);
     return it;
   }
@@ -275,7 +296,7 @@
       if (b) openSpecs(MODELS.find(m => m.id === b.dataset.specs));
     });
     document.addEventListener("compare:change", render);
-    restorePending();
+    photosReady.then(restorePending);
     // Old links pointed at the separate "all models" list, which is now the catalog.
     if (location.hash === "#all-models") requestAnimationFrame(() => $("#catalog").scrollIntoView());
     render();

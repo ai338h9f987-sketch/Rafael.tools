@@ -51,6 +51,16 @@ if (!cars?.length) errors.push("cars: empty");
 // ---- full model directory ----
 const dir = load("public/cars/models.js", "CAR_MODELS");
 let dirModels = 0;
+// Prebuilt car photos (scripts/build-photos.py): every key a catalog model, every value a Commons path.
+let carPhotos = 0;
+if (existsSync("public/cars/photos.json")) {
+  const known = new Set((dir || []).flatMap(([make, models]) => models.map(m => `${make}|${m[0]}`)));
+  for (const [k, v] of Object.entries(JSON.parse(readFileSync("public/cars/photos.json", "utf8")))) {
+    if (!known.has(k)) errors.push(`photos.json: ${k} is not in the catalog`);
+    if (!/^[0-9a-f]\/[0-9a-f]{2}\/[^/]+$/.test(v)) errors.push(`photos.json: ${k} has a bad path ${v}`);
+    carPhotos++;
+  }
+}
 let usVersions = 0;
 for (const [make, models, file] of dir || []) {
   if (!make || !models?.length) errors.push(`models/${make}: no models`);
@@ -89,4 +99,4 @@ for (const page of pages) {
 }
 
 if (errors.length) { console.error(errors.map(e => "✗ " + e).join("\n")); process.exit(1); }
-console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${usVersions} US versions, ${brands.length} brands valid; ${pages.length} pages' references exist`);
+console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${usVersions} US versions, ${carPhotos} car photos, ${brands.length} brands valid; ${pages.length} pages' references exist`);
