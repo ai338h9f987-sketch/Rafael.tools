@@ -44,6 +44,18 @@ for (const c of cars || []) {
 }
 if (!cars?.length) errors.push("cars: empty");
 
+// ---- full model directory ----
+const dir = load("public/cars/models.js", "CAR_MODELS");
+let dirModels = 0;
+for (const [make, models] of dir || []) {
+  if (!make || !models?.length) errors.push(`models/${make}: no models`);
+  for (const [name, gens] of models || []) {
+    dirModels++;
+    if (!name || !gens?.length || !gens.every(([g, a, b]) => g && num(a) && (b === null || num(b)))) errors.push(`models/${make} ${name}: bad generations`);
+  }
+}
+if (!dirModels) errors.push("models: empty");
+
 // ---- brands ----
 const brands = load("public/car-brands/data.js", "BRANDS");
 for (const b of brands || []) if (!(b.name && b.country && num(b.year) && b.text && b.models?.length)) errors.push(`brands/${b.name}: incomplete`);
@@ -63,4 +75,4 @@ for (const page of pages) {
 }
 
 if (errors.length) { console.error(errors.map(e => "✗ " + e).join("\n")); process.exit(1); }
-console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${brands.length} brands valid; ${pages.length} pages' references exist`);
+console.log(`✓ ${phones.length} phones, ${cars.length} cars, ${dirModels} directory models, ${brands.length} brands valid; ${pages.length} pages' references exist`);

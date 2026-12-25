@@ -203,7 +203,17 @@
     input.select();
   }
 
-  function render() { renderGrid(); renderCompare(); renderTray(); renderCmd(); writeHash(); }
+  function render() {
+    renderGrid(); renderCompare(); renderTray(); renderCmd(); writeHash();
+    document.dispatchEvent(new CustomEvent("compare:change"));
+  }
+  // Lets other parts of the page (e.g. the full model directory) add items to the comparison.
+  window.CompareUI = {
+    MAX,
+    has: id => state.selected.includes(id),
+    count: () => state.selected.length,
+    toggle: id => { if (byId[id]) toggle(id); }
+  };
 
   function toggle(id) {
     const i = state.selected.indexOf(id);

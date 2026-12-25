@@ -181,11 +181,11 @@ window.CARS = [
     "tesla-model-3": ["Tesla Model 3"],
     "geely-monjaro": ["Geely Monjaro", "Geely Xingyue L"]
   };
+  window.CarArt = { silhouette };
   const art = (p, small) => `<div class="art car photo ${small ? "sm" : ""}" data-photo="${p.id}">
       <span class="sil" aria-hidden="true">${silhouette(p, small)}</span></div>`;
 
   if (window.WikiPhotos) WikiPhotos({
-    key: "car-photos-v2",
     titles: Object.fromEntries(A.map(c => [c.id, c.wiki || WIKI[c.id] || [`${c.brand} ${c.model}`]])),
     alt: id => { const c = A.find(x => x.id === id); return `${c.brand} ${c.model}`; }
   });

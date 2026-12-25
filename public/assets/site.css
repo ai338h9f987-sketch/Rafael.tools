@@ -603,3 +603,12 @@ main, .site-foot { position: relative; z-index: 2; }
 .art.photo.phone-photo img { object-fit: contain; padding: 10px; }
 .art.photo.phone-photo.sm { width: 84px; height: 104px; margin: 0 auto 8px; border-radius: 10px; }
 .art.photo.phone-photo.sm img { padding: 4px; }
+
+/* Full model directory on the car page */
+#all-models { margin-top: 64px; }
+.section-lead { color: var(--muted); max-width: 720px; margin: -6px 0 0; font-size: 15px; line-height: 1.55; }
+.dir-card .keys.gens li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; }
+.gens-more { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.dir-cmp { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dir-cmp > span { width: 100%; font-size: 12.5px; color: var(--muted); }
+.dir-cmp button { font-size: 13px; }

@@ -297,7 +297,6 @@ window.PHONES = [
     "nothing-phone-3": ["Nothing Phone (3)"]
   };
   if (window.WikiPhotos) WikiPhotos({
-    key: "phone-photos-v1",
     titles: Object.fromEntries(P.map(p => [p.id, p.wiki || WIKI[p.id] || [`${p.brand} ${p.model}`]])),
     alt: id => { const p = P.find(x => x.id === id); return `${p.brand} ${p.model}`; }
   });
