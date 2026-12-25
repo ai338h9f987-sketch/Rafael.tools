@@ -102,13 +102,14 @@
         <input class="inp" id="q" type="search" style="max-width:300px" aria-label="Поиск: страна, код или регион">
       </div>
       <div id="table"></div>
-      <p class="note">Международный код страны ставят на номер (например, на синей полосе в странах ЕС) или наклеивают в овале на кузов, когда машина выезжает за границу. У России и Украины можно открыть коды регионов. Номера других стран нарисованы в общем виде: шрифт и порядок знаков у каждой страны свои.</p>
+      <p class="note">Международный код страны ставят на номер (например, на синей полосе в странах ЕС) или наклеивают в овале на кузов, когда машина выезжает за границу. У России и Украины можно открыть коды регионов. Для 61 страны номер рисуется в их формате и проверяется, у Казахстана, Узбекистана, Беларуси и Турции тоже расшифровывается регион. Номера остальных стран нарисованы в общем виде.</p>
     </div>
   </main>
 
   <div data-site-footer></div>
   <script src="../assets/site.js"></script>
   <script src="data.js"></script>
+  <script src="formats.js"></script>
   <script>
   {
     const $ = s => document.querySelector(s);
@@ -123,7 +124,7 @@
     const countryOf = code => COUNTRIES.find(([c]) => c === code);
     // Countries whose plates carry the blue EU strip with the code.
     const EU = new Set("A B BG CY CZ D DK E EST F FIN GR H HR I IRL L LT LV M NL P PL RO S SK SLO".split(" "));
-    const EXAMPLE = { RUS: "А777МР 77", UA: "AA 1234 BC", D: "B MW 1234", F: "AB-123-CD", I: "AB 123 CD", PL: "WX 12345", BY: "1234 AB-7", KZ: "123 ABC 02", UK: "AB12 CDE", USA: "ABC 1234" };
+    const EXAMPLE = { RUS: "А777МР 77", UA: "AA 1234 BC" };
     let country = "RUS", q = "", open = new Set();
 
     // ---------- plates ----------
@@ -167,44 +168,88 @@
       lookup(reg ? `Код <b>${esc(m[1])}</b>: ${esc(reg[0])}` : `Код <b>${esc(m[1])}</b> не относится к региональным сериям.`);
     }
 
-    // Any other country: a plate in general form, with the blue EU strip or the code on the left.
+    // ---------- other countries: their own format (formats.js) or, without one, a plate in general form ----------
+    const FMT = window.PLATE_FORMATS || {};
+    const LOOK = { А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", О: "O", Р: "P", С: "C", Т: "T", У: "Y", Х: "X" };
+    // Capitals, Russian look-alike letters as Latin, any separators as one space.
+    const normOther = raw => raw.toUpperCase().replace(/[АВЕКМНОРСТУХ]/g, ch => LOOK[ch]).replace(/[\s\-–—.·_]+/g, " ").trim();
+    // The parts of a number in this format: [pattern index, match] or null.
+    function parse(f, text) {
+      for (let i = 0; i < f.re.length; i++) { const m = normOther(text).match(f.re[i]); if (m) return [i, m]; }
+      return null;
+    }
+    const joinOf = (f, i) => Array.isArray(f.join) ? f.join[i] : f.join;
+    const build = (f, i, m) => joinOf(f, i).replace(/\$(\d)/g, (_, k) => m[k] || "");
+
+    function plateSvg(f, text) {
+      const W = 520, bg = f.bg || "#fff", fg = f.fg || "#111";
+      let x0 = 22, x1 = W - 22, y0 = 8, y1 = 104, out = `<rect x="2" y="2" width="516" height="108" rx="9" fill="${bg}" stroke="${f.border || "#111"}" stroke-width="${f.border ? 6 : 4}"/>`;
+      const strip = f.strip || (EU.has(country) ? "eu" : null);
+      if (strip) {
+        const color = strip === "eu" ? "#003399" : strip.color;
+        out += `<rect x="6" y="6" width="56" height="100" rx="5" fill="${color}"/>`;
+        if (strip === "eu") out += Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(34 + 15 * Math.sin(a)).toFixed(1)}" cy="${(36 - 15 * Math.cos(a)).toFixed(1)}" r="2.6" fill="#ffd700"/>`; }).join("");
+        else if (strip.bars) out += `<g transform="translate(15 20)">${strip.bars.map((c, i) => `<rect y="${i * 9}" width="38" height="9" fill="${c}"/>`).join("")}<rect width="38" height="27" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".8"/></g>`;
+        out += `<text x="34" y="${strip === "eu" || strip.bars ? 92 : 66}" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="${country.length > 2 ? 17 : 22}" fill="#fff" text-anchor="middle">${esc(country)}</text>`;
+        x0 = 70;
+      }
+      if (f.swiss) { out += `<g transform="translate(16 36)"><rect width="40" height="40" rx="3" fill="#da291c"/><rect x="16" y="7" width="8" height="26" fill="#fff"/><rect x="7" y="16" width="26" height="8" fill="#fff"/></g>`; x0 = 66; }
+      if (f.right) { out += `<rect x="466" y="6" width="48" height="100" rx="5" fill="${f.right.color}"/>${f.right.text ? `<text x="490" y="94" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="22" fill="#fff" text-anchor="middle">${esc(f.right.text)}</text>` : ""}`; x1 = 460; }
+      if (f.top) {
+        if (f.top.color !== "transparent") out += `<path d="M6 6 h508 v24 h-508 z" fill="${f.top.color}"/>`;
+        out += `<text x="${(x0 + x1) / 2}" y="25" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="16" letter-spacing="2" fill="${f.top.fg || "#fff"}" text-anchor="middle">${esc(f.top.text)}</text>`;
+        y0 = 32;
+      }
+      // Text sized to fit: about half an em per character in a condensed face.
+      const line = (t, cy, max, h) => {
+        const size = Math.min(max, (x1 - x0) / (Math.max(t.length, 4) * .56), h * .92);
+        return `<text x="${(x0 + x1) / 2}" y="${(cy + size * .35).toFixed(1)}" font-family="Roboto Condensed, Arial Narrow, 'Noto Sans JP', 'Noto Sans KR', sans-serif" font-weight="500" font-size="${size.toFixed(1)}" letter-spacing="2" fill="${fg}" text-anchor="middle">${esc(t)}</text>`;
+      };
+      if (f.lines === 2) { const [a, b = ""] = text.split("|"); out += line(a, y0 + (y1 - y0) * .25, 34, (y1 - y0) * .42) + line(b, y0 + (y1 - y0) * .7, 70, (y1 - y0) * .6); }
+      else out += line(text, (y0 + y1) / 2, 88, y1 - y0);
+      return out;
+    }
+
     function drawOther(raw) {
-      const s = raw.toUpperCase().replace(/[^0-9A-ZА-ЯЁ \-]/g, "").replace(/\s+/g, " ").trim().slice(0, 12) || "ABC 123";
-      const eu = EU.has(country), size = Math.min(84, Math.round(760 / Math.max(6, s.length)));
-      const stars = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${34 + 15 * Math.sin(a)}" cy="${36 - 15 * Math.cos(a)}" r="2.6" fill="#ffd700"/>`; }).join("");
-      $("#svg").innerHTML = `
-        <rect x="2" y="2" width="516" height="108" rx="9" fill="#fff" stroke="#111" stroke-width="4"/>
-        <rect x="6" y="6" width="56" height="100" rx="5" fill="${eu ? "#003399" : "#20242c"}"/>
-        ${eu ? stars : ""}
-        <text x="34" y="${eu ? 92 : 66}" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="${country.length > 2 ? 17 : 22}" fill="#fff" text-anchor="middle">${esc(country)}</text>
-        <text x="290" y="${56 + size * .36}" font-family="Roboto Condensed, Arial Narrow, sans-serif" font-weight="500" font-size="${size}" letter-spacing="2" fill="#111" text-anchor="middle">${esc(s)}</text>`;
-      const c = countryOf(country);
-      lookup(`Международный код <b>${esc(country)}</b>: ${esc(c ? c[1] : "")}. <span class="muted">Коды регионов этой страны в справочнике пока не расшифровываются.</span>`);
+      const f = FMT[country], c = countryOf(country), name = c ? c[1] : country;
+      if (!f) {
+        const s = normOther(raw).slice(0, 12) || "ABC 123";
+        $("#svg").innerHTML = plateSvg({}, s);
+        return lookup(`Международный код <b>${esc(country)}</b>: ${esc(name)}. <span class="muted">Точный формат номеров этой страны в справочнике пока не задан, номер нарисован в общем виде.</span>`);
+      }
+      const hit = parse(f, raw);
+      $("#svg").innerHTML = plateSvg(f, hit ? build(f, ...hit) : normOther(raw).slice(0, 14) || f.ex.replace(/ (?=\S+$)/, f.lines === 2 ? "|" : " "));
+      if (!hit) return lookup(`<span class="muted">Формат номеров (${esc(name)}): <b>${esc(f.ex)}</b>${f.note ? ` — ${esc(f.note)}` : ""}.</span>`);
+      const reg = f.regions && f.regionPart ? hit[1][f.regionPart] : null;
+      lookup(reg ? (f.regions[reg] ? `Регион <b>${esc(reg)}</b>: ${esc(f.regions[reg])}` : `Код <b>${esc(reg)}</b> не относится ни к одному региону.`)
+        : `Номер в формате страны: ${esc(name)}. <span class="muted">${f.note ? esc(f.note[0].toUpperCase() + f.note.slice(1)) + "." : ""}</span>`);
     }
 
     const lookup = html => { $("#lookup").innerHTML = html; };
-    const hasRegions = () => country === "RUS" || country === "UA";
+    const hasRegions = () => country === "RUS" || country === "UA" || !!(FMT[country] && FMT[country].regions);
     const drawPlate = () => { (country === "RUS" ? drawRu : country === "UA" ? drawUa : drawOther)($("#plate").value); syncButtons(); };
 
     // ---------- regions of the chosen country ----------
     const ruCodes = RU_ALL.flatMap(([n, cs]) => cs.map(c => [String(c).padStart(2, "0"), n])).sort((a, b) => +a[0] - +b[0]);
     const uaCodes = P.UA.flatMap(([n, a, b]) => [[a, n], [b, n]]).sort((x, y) => x[0].localeCompare(y[0]));
-    const regionCodes = () => country === "RUS" ? ruCodes : country === "UA" ? uaCodes : [];
+    const fmtCodes = c => Object.entries(FMT[c]?.regions || {}).sort((a, b) => a[0].localeCompare(b[0], "ru", { numeric: true }));
+    const regionCodes = () => country === "RUS" ? ruCodes : country === "UA" ? uaCodes : fmtCodes(country);
     // The region part of what is typed now: the code at the end (Russia) or the two letters at the start (Ukraine).
     function currentCode() {
       const v = $("#plate").value.toUpperCase();
       if (country === "RUS") { const m = v.replace(/\s+/g, "").match(/^[А-ЯЁA-Z]\d{3}[А-ЯЁA-Z]{2}(\d{2,3})$/); return m ? m[1] : ""; }
       if (country === "UA") { const m = v.replace(/[^0-9A-ZА-ЯІЁ]/g, "").replace(/[А-ЯІ]/g, ch => CYR2LAT[ch] || ch).match(/^([A-Z]{2})\d{4}[A-Z]{2}$/); return m ? m[1] : ""; }
-      return "";
+      const f = FMT[country], hit = f && f.regionPart && parse(f, $("#plate").value);
+      return hit ? hit[1][f.regionPart] : "";
     }
     function syncButtons() {
       const c = countryOf(country);
       $("#cb-code").textContent = country;
       $("#cb-name").textContent = c ? c[1] : "";
       $("#region-btn").hidden = !hasRegions();
-      $("#plate-hit").hidden = !hasRegions();
+      $("#plate-hit").hidden = !(country === "RUS" || country === "UA");
       $("#plate-hit").className = `plate-hit ${country === "RUS" ? "ru" : "ua"}`;
-      $("#rb-label").textContent = country === "RUS" ? "Регион" : "Область";
+      $("#rb-label").textContent = country === "UA" ? "Область" : "Регион";
       const code = currentCode(), hit = regionCodes().find(([x]) => x === code);
       $("#rb-code").textContent = hit ? code : "";
       $("#rb-name").textContent = hit ? hit[1] : "выбрать";
@@ -218,6 +263,11 @@
       if (country === "RUS") {
         const m = v.toUpperCase().replace(/\s+/g, "").match(/^([А-ЯЁA-Z]\d{3}[А-ЯЁA-Z]{2})/);
         inp.value = `${m ? m[1] : "А777МР"} ${code}`;
+      } else if (country !== "UA") {
+        // Replace the region part of the number as typed, or of the example if it does not fit the format.
+        const f = FMT[country], hit = parse(f, v) || parse(f, f.ex);
+        hit[1][f.regionPart] = code;
+        inp.value = build(f, ...hit).replace("|", " ");
       } else {
         const m = v.toUpperCase().replace(/[^0-9A-ZА-ЯІЁ]/g, "").match(/^[A-ZА-ЯІЁ]{0,2}(\d{4}[A-ZА-ЯІЁ]{2})$/);
         inp.value = `${code} ${m ? m[1].slice(0, 4) + " " + m[1].slice(4) : "1234 BC"}`;
@@ -227,7 +277,7 @@
     function setCountry(c) {
       if (c === country) return;
       country = c;
-      $("#plate").value = EXAMPLE[c] || "ABC 123";
+      $("#plate").value = c === "RUS" ? EXAMPLE.RUS : c === "UA" ? EXAMPLE.UA : FMT[c] ? FMT[c].ex : "ABC 123";
       drawPlate();
     }
 
@@ -255,6 +305,11 @@
     const codeBtn = (code, c) => `<button type="button" class="tag" data-code="${esc(code)}" data-country="${c}" title="Поставить на номер">${esc(code)}</button>`;
     function regionsHtml(c, t) {
       const hit = (name, codes) => !t || name.toLowerCase().includes(t) || codes.some(x => String(x).toLowerCase().startsWith(t));
+      if (FMT[c] && FMT[c].regions) {
+        const rows = fmtCodes(c).filter(([code, n]) => hit(n, [code]));
+        return `<table class="tbl"><thead><tr><th>Регион</th><th>Код</th></tr></thead><tbody>
+          ${rows.map(([code, n]) => `<tr><td>${esc(n)}</td><td>${codeBtn(code, c)}</td></tr>`).join("")}</tbody></table>`;
+      }
       if (c === "RUS") {
         const rows = P.RU.filter(([n, cs]) => hit(n, cs)), disp = P.RU_DISPUTED.filter(([n, cs]) => hit(n, cs));
         return `<table class="tbl"><thead><tr><th>Регион</th><th>Коды</th></tr></thead><tbody>
@@ -271,7 +326,8 @@
     function regionMatches(c, t) {
       if (!t) return 0;
       const hit = (name, codes) => name.toLowerCase().includes(t) || codes.some(x => String(x).toLowerCase().startsWith(t));
-      return c === "RUS" ? [...P.RU, ...P.RU_DISPUTED].filter(([n, cs]) => hit(n, cs)).length : c === "UA" ? P.UA.filter(([n, a, b]) => hit(n, [a, b])).length : 0;
+      return c === "RUS" ? [...P.RU, ...P.RU_DISPUTED].filter(([n, cs]) => hit(n, cs)).length : c === "UA" ? P.UA.filter(([n, a, b]) => hit(n, [a, b])).length
+        : fmtCodes(c).filter(([code, n]) => hit(n, [code])).length;
     }
     function renderTable() {
       const t = q.trim().toLowerCase();
@@ -281,11 +337,11 @@
         return { c, n, own, regs };
       }).filter(r => r.own || r.regs);
       $("#table").innerHTML = rows.length ? `<div class="countries">${rows.map(({ c, n, own, regs }) => {
-        const withRegions = c === "RUS" || c === "UA", shown = withRegions && (open.has(c) || (regs && !own) || (regs && t));
+        const withRegions = c === "RUS" || c === "UA" || !!(FMT[c] && FMT[c].regions), shown = withRegions && (open.has(c) || (regs && !own) || (regs && t));
         return `<div class="country${withRegions ? " has-regions" : ""}${shown ? " open" : ""}">
           <div class="c-row">
             <button type="button" class="c-main" data-set-country="${esc(c)}" title="Нарисовать номер этой страны"><span class="oval">${esc(c)}</span><span class="c-name">${esc(n)}</span></button>
-            ${withRegions ? `<button type="button" class="ghost-pill sm c-regs" data-toggle="${c}" aria-expanded="${shown}">${shown ? "Скрыть регионы" : (c === "RUS" ? "Коды регионов" : "Коды областей")}${regs && t ? ` · ${regs}` : ""}</button>` : ""}
+            ${withRegions ? `<button type="button" class="ghost-pill sm c-regs" data-toggle="${c}" aria-expanded="${shown}">${shown ? "Скрыть регионы" : (c === "UA" ? "Коды областей" : "Коды регионов")}${regs && t ? ` · ${regs}` : ""}</button>` : ""}
           </div>
           ${shown ? `<div class="c-regions tbl-wrap">${regionsHtml(c, own && !regs ? "" : t)}</div>` : ""}
         </div>`;
