@@ -22,21 +22,22 @@
   };
 
   // Detailed spec entries (cars/data.js) that belong to a directory model.
-  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").toLowerCase().trim();
   const BRAND = { "уаз": "uaz" };
   const nb = b => BRAND[norm(b)] || norm(b);
-  const ALIAS = {
-    "bmw|3 series": ["bmw-330i"], "bmw|5 series": ["bmw-530i"],
-    "mercedes-benz|c-class": ["mercedes-c200"], "mercedes-benz|e-class": ["mercedes-e200"],
-    "mercedes-benz|s-class": ["mercedes-s450"], "mercedes-benz|g-class": ["mercedes-g500"],
-    "toyota|land cruiser": ["toyota-land-cruiser-300"]
-  };
   const CARS = window.CARS || [];
-  function specsFor(brand, model) {
-    const b = nb(brand), m = norm(model);
-    const ids = CARS.filter(c => nb(c.brand) === b && (norm(c.model) === m || norm(c.model).startsWith(m + " "))).map(c => c.id);
-    for (const id of ALIAS[`${b}|${m}`] || []) if (!ids.includes(id)) ids.push(id);
-    return ids;
+  // Names a car with specs may go by in the directory: "ВАЗ-2107 «Семёрка»" → "2107",
+  // Mercedes "C 180" → "C-Class", BMW "325i" → "3 Series".
+  function candidates(c) {
+    const m = norm(c.model), out = [m, m.replace(/^ваз-/, "")];
+    const mb = /^(?:amg )?([a-z]{1,3}) ?\d/.exec(m);
+    if (nb(c.brand) === "mercedes-benz" && mb) out.push(`${mb[1]}-class`);
+    const bm = /^(\d)\d\d[a-z]*$/.exec(m.split(" ")[0]);
+    if (nb(c.brand) === "bmw" && bm) out.push(`${bm[1]} series`, `series ${bm[1]}`);
+    out.push(out[1].replace(/^(\d+)[a-zа-яё]+(?=\s|$)/, "$1"));   // ЗАЗ "968М" → "968"
+    const extra = { "kia|k5": "optima", "volkswagen|kafer": "beetle", "nissan|skyline": "gt-r" }[`${nb(c.brand)}|${m.split(" ")[0]}`];
+    if (extra) out.push(extra);
+    return out;
   }
 
   // Search by Russian spelling: Cyrillic is transliterated, then both sides are simplified so that
@@ -57,7 +58,7 @@
       const to = current ? null : Math.max(...gens.map(g => g[2]));
       const id = `m:${brand}|${name}`;
       MODELS.push({
-        id, brand, name, gens, from, to, current, specs: specsFor(brand, name),
+        id, brand, name, gens, from, to, current, specs: [],
         hay: norm(`${brand} ${LATIN[brand] || ""} ${RU[brand] || ""} ${name} ${gens.map(g => g[0]).join(" ")}`)
       });
       const last = MODELS[MODELS.length - 1], split = t => t.split(/[\s()«»"',./+-]+/).filter(Boolean);
@@ -65,10 +66,44 @@
     }
   }
 
-  // Photos: the model's English Wikipedia article; Cyrillic model names have no such article title.
+  const byBrand = {};
+  for (const m of MODELS) (byBrand[nb(m.brand)] ||= []).push(m);
+  for (const c of CARS) {
+    const cands = candidates(c);
+    let best = null;
+    // Same make first; Renault models sold as Dacia elsewhere (Logan, Duster) fall back to Dacia.
+    for (const brand of [nb(c.brand), ...(nb(c.brand) === "renault" ? ["dacia"] : [])]) {
+      for (const m of byBrand[brand] || []) {
+        const n = norm(m.name), sn = sound(n);
+        const hit = cands.some(x => x === n || x.startsWith(n + " ") || sound(x) === sn || sound(x).startsWith(sn + " "));
+        if (hit && (!best || n.length > norm(best.name).length)) best = m;
+      }
+      if (best) break;
+    }
+    if (best) { best.specs.push(c.id); continue; }
+    // A car with specs that the directory lacks gets its own entry, so every comparable car is listed.
+    const span = /(\d{4})\s*[–-]\s*(\d{4})/.exec(c.gen);
+    const to = span ? +span[2] : null;
+    const extra = { id: `m:${c.brand}|${c.model}`, brand: c.brand, name: c.model, gens: [[c.gen, c.from, to]], from: c.from, to, current: to == null, specs: [c.id] };
+    extra.hay = norm(`${c.brand} ${RU[c.brand] || ""} ${c.model} ${c.gen}`);
+    extra.words = extra.hay.split(/[\s()«»"',./+-]+/).filter(Boolean);
+    extra.snd = sound(extra.hay).split(/[\s()«»"',./+-]+/).filter(Boolean);
+    MODELS.push(extra);
+  }
+
+  // Photos: the model's English Wikipedia article. Soviet and Russian models go by their
+  // English article names: "ГАЗ 21 «Волга»" → "GAZ-21", Lada "2107" → "VAZ-2107", "Патриот" → "UAZ Patriot".
+  const latinWords = t => t.toLowerCase().replace(/[а-яё]/g, ch => TR[ch]).replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+  function titlesFor(m) {
+    const L = LATIN[m.brand] || m.brand, num = /^(\d+)/.exec(m.name), out = [];
+    if (num && m.brand === "Lada") out.push(`VAZ-${num[1]}`);
+    if (num && LATIN[m.brand]) out.push(`${L}-${num[1]}`);
+    if (!/[А-Яа-яЁё]/.test(m.name)) out.push(`${L} ${m.name}`);
+    else if (!num) out.push(`${L} ${latinWords(m.name.replace(/[«»"]/g, ""))}`);
+    return out;
+  }
   if (window.WikiPhotos) WikiPhotos({
-    titles: Object.fromEntries(MODELS.filter(m => !/[А-Яа-яЁё]/.test(m.name))
-      .map(m => [m.id, [`${LATIN[m.brand] || m.brand} ${m.name}`]])),
+    titles: Object.fromEntries(MODELS.map(m => [m.id, titlesFor(m)]).filter(([, t]) => t.length)),
     alt: id => id.slice(2).replace("|", " ")
   });
 

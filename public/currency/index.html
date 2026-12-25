@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конвертер валют · Rafael.tools</title>
+  <meta name="claude:search" content="Конвертер валют: азербайджанский манат, доллар, евро, рубль, турецкая лира, лари, тенге и другие валюты, ежедневный курс или свой курс вручную.">
+  <meta name="description" content="Конвертер валют онлайн: манат, доллар, евро, рубль, лира, тенге, лари. Курс обновляется раз в день.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .cur { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 14px; align-items: end; }
+    .res { font-size: clamp(28px, 7vw, 44px); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; margin-top: 24px; overflow-wrap: anywhere; }
+    @media (max-width: 600px) { .cur { grid-template-columns: 1fr; } .cur .icon-btn { justify-self: center; transform: rotate(90deg); } }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Конвертер <span class="warm-word">валют</span></h1>
+      <p class="page-sub">Манат, доллар, евро, рубль, лира и ещё больше сотни валют. Курс обновляется раз в день.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel">
+      <label><span class="field-label">Сумма</span><input class="inp mono" id="amt" inputmode="decimal" value="100" autocomplete="off" style="font-size:22px"></label>
+      <div class="cur" style="margin-top:14px">
+        <label><span class="field-label">Из</span><select class="sel" id="from"></select></label>
+        <button class="icon-btn" type="button" id="swap" aria-label="Поменять валюты местами" style="width:44px;height:44px">⇄</button>
+        <label><span class="field-label">В</span><select class="sel" id="to"></select></label>
+      </div>
+      <div class="res" id="res" aria-live="polite"></div>
+      <p class="muted" id="rate" style="margin:8px 0 0"></p>
+      <p class="note" id="src" role="status">Загружаю курс…</p>
+      <div id="manual" hidden>
+        <label style="display:block;margin-top:14px"><span class="field-label" id="man-label"></span><input class="inp mono" id="man" inputmode="decimal" autocomplete="off" placeholder="Например, 1,7"></label>
+        <div class="btn-row"><button class="ghost-pill flat" type="button" id="retry">Загрузить курс ещё раз</button></div>
+      </div>
+    </div>
+    <div class="panel" id="pop-panel" hidden><h2 id="pop-title"></h2><div class="tbl-wrap"><table class="tbl" id="pop"></table></div></div>
+    <p class="note">Курс справочный. Банки и обменники берут свою наценку, поэтому перед обменом уточните курс на месте. Сумма считается на вашем устройстве.</p>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const POP = ["AZN", "USD", "EUR", "RUB", "TRY", "GEL", "KZT", "UAH", "GBP", "AED", "UZS", "CNY"];
+    const names = (() => { try { const d = new Intl.DisplayNames(["ru"], { type: "currency" }); return c => { try { return d.of(c); } catch { return c; } }; } catch { return c => c; } })();
+    const num = s => { const t = s.replace(/[\s\u00a0]/g, "").replace(",", "."); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN; };
+    const money = v => Site.fmtNum(v, v !== 0 && Math.abs(v) < 1 ? 5 : 2), r4 = v => Site.fmtNum(v, v < .01 ? 7 : 4);
+    let rates = null, codes = POP;
+    const saved = Site.store.get("cur-pair", ["USD", "AZN"]);
+
+    function options() {
+      const opt = c => `<option value="${c}">${c} · ${Site.esc(names(c))}</option>`;
+      const rest = codes.filter(c => !POP.includes(c)).sort();
+      const f = $("#from").value || saved[0], t = $("#to").value || saved[1];
+      for (const [id, v] of [["#from", f], ["#to", t]]) {
+        $(id).innerHTML = `<optgroup label="Популярные">${POP.filter(c => codes.includes(c)).map(opt).join("")}</optgroup>${rest.length ? `<optgroup label="Все">${rest.map(opt).join("")}</optgroup>` : ""}`;
+        $(id).value = codes.includes(v) ? v : POP[0];
+      }
+    }
+    function render() {
+      const f = $("#from").value, t = $("#to").value, a = num($("#amt").value);
+      $("#man-label").textContent = `Свой курс: сколько ${t} за 1 ${f}`;
+      const k = rates ? rates[t] / rates[f] : f === t ? 1 : num($("#man").value);
+      if (!rates && isNaN(k)) { $("#res").textContent = "—"; $("#rate").textContent = "Введите курс вручную ниже."; }
+      else if (isNaN(a)) { $("#res").textContent = "—"; $("#rate").textContent = "Введите сумму числом."; }
+      else { $("#res").textContent = `${money(a * k)} ${t}`; $("#rate").textContent = `1 ${f} = ${r4(k)} ${t} · 1 ${t} = ${k ? r4(1 / k) : "—"} ${f}`; }
+      if (rates && !isNaN(a)) {
+        $("#pop-panel").hidden = false; $("#pop-title").textContent = `${Site.fmtNum(a, 2)} ${f} в других валютах`;
+        $("#pop").innerHTML = `<tbody>${POP.filter(c => c !== f && rates[c]).map(c => `<tr><td><b>${c}</b> <span class="muted">${Site.esc(names(c))}</span></td><td class="num">${money(a * rates[c] / rates[f])}</td></tr>`).join("")}</tbody>`;
+      } else $("#pop-panel").hidden = true;
+      Site.store.set("cur-pair", [f, t]);
+    }
+    function use(d, old) {
+      rates = d.rates; codes = Object.keys(rates); options();
+      const when = new Date(d.time_last_update_unix * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+      $("#src").innerHTML = `${old ? "Нет связи, показан последний сохранённый курс. " : ""}Курс на ${when} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>`;
+      $("#manual").hidden = true; render();
+    }
+    async function load() {
+      const c = Site.store.get("rates", null);
+      if (c && Date.now() < c.time_next_update_unix * 1000) return use(c);
+      $("#src").textContent = "Загружаю курс…";
+      try {
+        const r = await fetch("https://open.er-api.com/v6/latest/USD"); const d = await r.json();
+        if (d.result !== "success") throw 0;
+        Site.store.set("rates", { rates: d.rates, time_last_update_unix: d.time_last_update_unix, time_next_update_unix: d.time_next_update_unix }); use(d);
+      } catch {
+        if (c) return use(c, true);
+        $("#src").textContent = "Не удалось загрузить курс. Можно ввести его вручную."; $("#manual").hidden = false; render();
+      }
+    }
+    options(); render();
+    ["#amt", "#man"].forEach(s => $(s).addEventListener("input", render));
+    ["#from", "#to"].forEach(s => $(s).addEventListener("change", () => { if (!rates) $("#man").value = ""; render(); }));
+    $("#swap").addEventListener("click", () => { const f = $("#from"), t = $("#to"), m = num($("#man").value); [f.value, t.value] = [t.value, f.value]; if (!rates && m) $("#man").value = String(+(1 / m).toPrecision(6)).replace(".", ","); render(); });
+    $("#retry").addEventListener("click", load);
+    load();
+  }
+  </script>
+</body>
+</html>

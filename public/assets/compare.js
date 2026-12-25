@@ -44,7 +44,7 @@
     const list = ITEMS.filter(p =>
       matches(p, state.q) &&
       (C.selects || []).every(f => !state.filters[f.id] || f.get(p) === state.filters[f.id]) &&
-      (!C.range || state.range == null || C.range.get(p) == null || C.range.get(p) <= state.range)
+      (!C.range || state.range == null || state.range >= state.rangeMax || (C.range.get(p) ?? Infinity) <= state.range)
     );
     return list.sort(C.sorts.find(s => s.id === state.sort).cmp);
   }
@@ -56,7 +56,7 @@
     const list = filtered();
     const view = JSON.stringify([state.q, state.filters, state.range, state.sort]);
     if (view !== lastView) { shown = PAGE; lastView = view; }
-    $("#result-count").textContent = `${list.length} из ${n(ITEMS.length)}`;
+    $("#result-count").textContent = `Показано: ${list.length} из ${ITEMS.length}`;
     let more = $("#grid-more");
     if (!more) {
       more = document.createElement("div");
@@ -223,6 +223,14 @@
   }
 
   // ---- filters UI ----
+  function setRange() {
+    const vals = ITEMS.map(C.range.get).filter(v => v != null), r = $("#range");
+    r.min = Math.floor(Math.min(...vals) / C.range.step) * C.range.step;
+    r.max = r.value = state.range = state.rangeMax = Math.ceil(Math.max(...vals) / C.range.step) * C.range.step;
+    $("#range-out").textContent = C.range.fmt(state.range);
+  }
+  // Called by a page when its prices change after loading (a fresh exchange rate)
+  C.refresh = () => { if (C.range && state.range >= state.rangeMax) setRange(); render(); };
   function buildFilters() {
     const f = $("#filters");
     let html = `<input id="search" type="search" aria-label="Поиск">`;
@@ -242,12 +250,8 @@
     }));
     $("#sort").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
     if (C.range) {
-      const vals = ITEMS.map(C.range.get).filter(v => v != null);
-      const lo = Math.floor(Math.min(...vals) / C.range.step) * C.range.step;
-      const hi = Math.ceil(Math.max(...vals) / C.range.step) * C.range.step;
+      setRange();
       const r = $("#range");
-      r.min = lo; r.max = hi; r.value = hi; state.range = hi;
-      $("#range-out").textContent = C.range.fmt(hi);
       r.addEventListener("input", e => { state.range = +e.target.value; $("#range-out").textContent = C.range.fmt(state.range); renderGrid(); });
     }
   }

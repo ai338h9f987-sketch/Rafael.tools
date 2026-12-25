@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Генератор паролей · Rafael.tools</title>
+  <meta name="claude:search" content="Генератор паролей: случайный, читаемый или PIN, выбор длины и набора знаков, оценка надёжности в битах и время подбора, проверка своего пароля.">
+  <meta name="description" content="Генератор надёжных паролей с оценкой стойкости и временем подбора. Работает прямо в браузере.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .pw { font: 500 clamp(18px, 4.6vw, 28px)/1.4 var(--mono); overflow-wrap: anywhere; min-height: 78px; display: grid; place-items: center; text-align: center; padding: 18px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--line-2); }
+    .pw .d { color: var(--amber); } .pw .s { color: #ff8a6b; }
+    .meter { height: 8px; border-radius: 8px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 14px; }
+    .meter i { display: block; height: 100%; width: 0; border-radius: 8px; transition: width .2s, background .2s; }
+    .mline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+    .mline b { color: var(--white); }
+    .checks { display: grid; gap: 12px; margin-top: 16px; }
+    .len { display: flex; justify-content: space-between; } .len output { font-family: var(--mono); color: var(--white); }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Генератор <span class="warm-word">паролей</span></h1>
+      <p class="page-sub">Случайный пароль, читаемый пароль или PIN. Всё создаётся на вашем устройстве и никуда не отправляется.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="row two">
+      <div class="panel">
+        <div class="pw" id="pw" aria-live="polite"></div>
+        <div class="meter"><i id="bar"></i></div>
+        <div class="mline"><span>Надёжность: <b id="grade"></b></span><span id="time"></span></div>
+        <div class="btn-row"><button class="keycap" type="button" id="copy">Копировать</button><button class="ghost-pill flat" type="button" id="new">Создать новый</button></div>
+      </div>
+      <div class="panel">
+        <h2>Настройки</h2>
+        <div class="seg" id="mode"><button type="button" data-v="rand" aria-pressed="true">Случайный</button><button type="button" data-v="say" aria-pressed="false">Читаемый</button><button type="button" data-v="pin" aria-pressed="false">PIN</button></div>
+        <label style="display:block;margin-top:18px"><span class="field-label len"><span>Длина</span><output id="len-out"></output></span><input type="range" id="len" min="8" max="48" value="18"></label>
+        <div class="checks" id="sets">
+          <label class="switch"><input type="checkbox" id="up" checked><span></span>Заглавные A–Z</label>
+          <label class="switch"><input type="checkbox" id="low" checked><span></span>Строчные a–z</label>
+          <label class="switch"><input type="checkbox" id="num" checked><span></span>Цифры 0–9</label>
+          <label class="switch"><input type="checkbox" id="sym" checked><span></span>Знаки ! @ # % и другие</label>
+          <label class="switch"><input type="checkbox" id="amb" checked><span></span>Без похожих: l, I, 1, O, 0</label>
+        </div>
+        <p class="note" id="mode-note"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Проверить свой пароль</h2>
+      <div class="inline" style="flex-wrap:nowrap"><input class="inp mono" id="own" type="password" autocomplete="off" aria-label="Ваш пароль" placeholder="Введите пароль"><button class="ghost-pill flat" type="button" id="show">Показать</button></div>
+      <div class="meter"><i id="own-bar"></i></div>
+      <div class="mline"><span>Надёжность: <b id="own-grade">—</b></span><span id="own-time"></span></div>
+      <p class="verdict-line" id="own-tips"></p>
+      <p class="note">Пароль не сохраняется и не покидает эту страницу. Время посчитано для 10 миллиардов попыток в секунду: так могут подбирать украденную базу со слабой защитой. Оценка своего пароля приблизительная.</p>
+    </div>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { rand, shuffle } = Site;
+    const SETS = { up: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", low: "abcdefghijklmnopqrstuvwxyz", num: "0123456789", sym: "!@#$%^&*()-_=+[]{};:,.?" };
+    const pick = s => s[rand(s.length)];
+    const LEN = { rand: [8, 48, 18], say: [10, 40, 20], pin: [4, 12, 6] };
+    let mode = "rand", pw = "";
+
+    function make() {
+      const n = +$("#len").value;
+      if (mode === "pin") return { p: Array.from({ length: n }, () => rand(10)).join(""), bits: n * Math.log2(10) };
+      if (mode === "say") {
+        // consonant + vowel pairs in groups of three, then two digits
+        const c = "bdfgklmnprstvz", v = "aeiou"; let p = "", bits = 0, k = 0;
+        while (p.length + 2 <= n - 2) { if (k && k % 3 === 0) { if (p.length + 3 > n - 2) break; p += "-"; } p += pick(c) + pick(v); bits += Math.log2(c.length * v.length); k++; }
+        while (p.length < n) { p += rand(10); bits += Math.log2(10); }
+        return { p, bits };
+      }
+      let sets = Object.keys(SETS).filter(k => $("#" + k).checked).map(k => $("#amb").checked ? SETS[k].replace(/[lI1O0o]/g, "") : SETS[k]);
+      const all = sets.join("");
+      // one from every chosen set, the rest from all of them, then shuffled
+      const p = shuffle([...sets.map(pick), ...Array.from({ length: n - sets.length }, () => pick(all))]).join("");
+      return { p, bits: n * Math.log2(all.length) };
+    }
+    const GR = [[28, "очень слабый", "#ff2f3a"], [45, "слабый", "#ff6b4a"], [60, "средний", "#ffb347"], [80, "хороший", "#a3e635"], [1e9, "отличный", "#4ade80"]];
+    function time(bits) {
+      const s = 2 ** bits / 2 / 1e10;
+      if (s < 1) return "меньше секунды";
+      const U = [[60, 1, "секунды", "секунд"], [3600, 60, "минуты", "минут"], [86400, 3600, "часа", "часов"], [31557600, 86400, "дня", "дней"], [31557600e3, 31557600, "года", "лет"]];
+      for (const [lim, d, one, many] of U) if (s < lim) { const k = Math.max(1, Math.floor(s / d)); return `около ${k} ${Site.plural(k, [one, many, many])}`; }
+      const y = s / 31557600;
+      return y < 1e6 ? `около ${Site.fmtNum(Math.round(y / 1e3))} тыс. лет` : y < 1e9 ? `около ${Site.fmtNum(Math.round(y / 1e6))} млн лет` : "миллиарды лет";
+    }
+    function meter(bits, pre) {
+      const g = GR.find(g => bits < g[0]);
+      $("#" + pre + "bar").style.width = Math.min(100, bits) + "%"; $("#" + pre + "bar").style.background = g[2];
+      $("#" + pre + "grade").textContent = `${g[1]}, ${Math.round(bits)} бит`;
+      $("#" + pre + "time").textContent = `Подбор: ${time(bits)}`;
+    }
+    function render() {
+      $("#len-out").textContent = $("#len").value;
+      const { p, bits } = make(); pw = p;
+      $("#pw").innerHTML = `<span>${[...p].map(c => /\d/.test(c) ? `<span class="d">${c}</span>` : /[a-z]/i.test(c) ? c : `<span class="s">${Site.esc(c)}</span>`).join("")}</span>`;
+      meter(bits, "");
+    }
+    function setMode(m) {
+      mode = m; const [a, b, v] = LEN[m]; const L = $("#len"); L.min = a; L.max = b; L.value = v;
+      $("#sets").hidden = m !== "rand";
+      $("#mode-note").textContent = m === "pin" ? "PIN годится только там, где число попыток ограничено: телефон, карта, домофон." : m === "say" ? "Слоги легко прочитать и набрать на телефоне. При той же длине такой пароль слабее случайного, поэтому делайте его длиннее." : "Для важных аккаунтов берите от 16 знаков и храните пароль в менеджере паролей.";
+      render();
+    }
+    Site.seg($("#mode"), setMode);
+    $("#len").addEventListener("input", render);
+    $("#sets").addEventListener("change", e => {
+      if (!["up", "low", "num", "sym"].some(k => $("#" + k).checked)) { e.target.checked = true; Site.toast("Нужен хотя бы один набор знаков"); }
+      render();
+    });
+    $("#new").addEventListener("click", render);
+    $("#copy").addEventListener("click", () => Site.copy(pw, "пароль"));
+
+    // ---- own password: rough estimate that looks for the usual weak spots ----
+    const COMMON = "password passwort 123456 12345678 123456789 qwerty qwerty123 qwertyuiop 111111 000000 abc123 iloveyou admin welcome monkey dragon letmein football baseball sunshine princess master superman batman trustno1 login hello freedom whatever starwars secret пароль йцукен привет любовь наташа максим ytrewq zxcvbn asdfgh 1q2w3e4r 1qaz2wsx qazwsx baku azerbaijan azerbaycan".split(" ");
+    const ROWS = ["abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю", "абвгдежзийклмнопрстуфхцчшщъыьэюя"];
+    function own() {
+      const p = $("#own").value;
+      if (!p) { $("#own-bar").style.width = 0; $("#own-grade").textContent = "—"; $("#own-time").textContent = ""; $("#own-tips").textContent = ""; return; }
+      const low = p.toLowerCase(), leet = low.replace(/@/g, "a").replace(/0/g, "o").replace(/[1!]/g, "i").replace(/3/g, "e").replace(/\$/g, "s");
+      let pool = 0;
+      if (/[a-z]/.test(p)) pool += 26; if (/[A-Z]/.test(p)) pool += 26; if (/\d/.test(p)) pool += 10;
+      if (/[а-яё]/.test(p)) pool += 33; if (/[А-ЯЁ]/.test(p)) pool += 33; if (/[^a-zа-яё\d]/i.test(p)) pool += 32;
+      let eff = p.length; const tips = [];
+      const word = COMMON.filter(w => low.includes(w) || leet.includes(w)).sort((a, b) => b.length - a.length)[0];
+      if (word) { eff -= word.length - 1.5; tips.push("в нём есть популярное слово или сочетание"); }
+      else {
+        let run = 0;
+        for (let i = 0; i + 4 <= low.length; i++) { const t = low.slice(i, i + 4), r = [...t].reverse().join(""); if (ROWS.some(x => x.includes(t) || x.includes(r))) run++; }
+        if (run) { eff -= run + 1; tips.push("есть знаки подряд, как на клавиатуре или в алфавите"); }
+      }
+      const rep = (p.match(/(.)\1{2,}/g) || []).join("").length; if (rep) { eff -= rep * .7; tips.push("повторяются одинаковые знаки"); }
+      if (/(19|20)\d\d/.test(p)) { eff -= 2.5; tips.push("похоже на год"); }
+      if (p.length < 12) tips.push("лучше от 12 знаков");
+      meter(Math.max(1, Math.max(1, eff) * Math.log2(pool)), "own-");
+      $("#own-tips").textContent = tips.length ? "Что ослабляет: " + tips.join("; ") + "." : "Явных слабых мест не видно.";
+    }
+    $("#own").addEventListener("input", own);
+    $("#show").addEventListener("click", () => { const i = $("#own"), s = i.type === "password"; i.type = s ? "text" : "password"; $("#show").textContent = s ? "Скрыть" : "Показать"; });
+    setMode("rand");
+  }
+  </script>
+</body>
+</html>

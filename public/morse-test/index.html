@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тест азбуки Морзе · Rafael.tools</title>
+  <meta name="claude:search" content="Тест и тренажёр азбуки Морзе: распознавание букв на слух и по знакам, передача точек и тире, русский и латинский алфавит, уровни сложности.">
+  <meta name="description" content="Тест азбуки Морзе: на слух, по точкам и тире или передача букв. Русский и латинский алфавит.">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .sig { min-height: 130px; display: grid; place-items: center; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--line-2); font: 600 52px/1 var(--mono); text-align: center; padding: 16px; overflow-wrap: anywhere; }
+    .sig .code { letter-spacing: .18em; color: var(--amber); }
+    .sets { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px; }
+    .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; } .keys2 .opt { font: 700 30px var(--mono); min-height: 76px; }
+    .typed { font: 600 26px var(--mono); letter-spacing: .15em; text-align: center; min-height: 40px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div data-site-nav></div>
+  <section class="page-hero">
+    <div class="aurora"></div>
+    <div class="page-hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot"></span><span>Бесплатно, прямо в браузере</span></span>
+      <h1 class="page-title">Тест <span class="warm-word">Морзе</span></h1>
+      <p class="page-sub">10 вопросов: узнавайте буквы на слух, по знакам или передавайте их сами.</p>
+    </div>
+  </section>
+
+  <main class="wrap tool">
+    <div class="panel game">
+      <div class="sets">
+        <div class="seg" id="mode"><button type="button" data-v="ear" aria-pressed="true">На слух</button><button type="button" data-v="eye" aria-pressed="false">По знакам</button><button type="button" data-v="key" aria-pressed="false">Передать</button></div>
+        <div class="seg" id="alpha"><button type="button" data-v="ru" aria-pressed="true">Русский</button><button type="button" data-v="lat" aria-pressed="false">Латинский</button></div>
+        <div class="seg" id="level"><button type="button" data-v="1" aria-pressed="true">Легко</button><button type="button" data-v="2" aria-pressed="false">Средне</button><button type="button" data-v="3" aria-pressed="false">Все буквы</button></div>
+      </div>
+      <div class="game-top"><span id="q"></span><span id="pts"></span><span id="best"></span></div>
+      <div id="play">
+        <div class="sig" id="sig"></div>
+        <div class="opts" id="opts"></div>
+        <div id="keyer" hidden><div class="typed" id="typed" aria-live="polite"></div><div class="keys2"><button class="opt" type="button" data-k="." aria-label="Точка">•</button><button class="opt" type="button" data-k="-" aria-label="Тире">—</button></div>
+          <div class="btn-row"><button class="ghost-pill flat" type="button" id="back">Стереть</button><button class="keycap" type="button" id="check">Проверить</button></div></div>
+        <p class="verdict-line" id="v" role="status"></p>
+        <div class="btn-row"><button class="keycap" type="button" id="next" hidden>Дальше</button></div>
+      </div>
+      <div class="center" id="end" hidden><div class="big-num warm" id="score"></div><p id="end-text" class="muted"></p><button class="keycap" type="button" id="again">Сыграть ещё</button></div>
+    </div>
+    <p class="note center">Забыли код? Откройте <a href="../morse/">переводчик Морзе</a> с таблицей. На компьютере можно отвечать клавишами 1–4, а передавать клавишами «.» и «-».</p>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="../assets/site.js"></script>
+  <script>
+  {
+    const $ = s => document.querySelector(s);
+    const { shuffle, store } = Site, N = 10;
+    const T = {
+      lat: { A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--.." },
+      ru: { "А":".-","Б":"-...","В":".--","Г":"--.","Д":"-..","Е":".","Ж":"...-","З":"--..","И":"..","Й":".---","К":"-.-","Л":".-..","М":"--","Н":"-.","О":"---","П":".--.","Р":".-.","С":"...","Т":"-","У":"..-","Ф":"..-.","Х":"....","Ц":"-.-.","Ч":"---.","Ш":"----","Щ":"--.-","Ъ":"--.--","Ы":"-.--","Ь":"-..-","Э":"..-..","Ю":"..--","Я":".-.-" }
+    };
+    const MAXLEN = { 1: 2, 2: 3, 3: 9 };
+    const view = c => [...c].map(x => x === "." ? "•" : "—").join("");
+    let mode = "ear", alpha = "ru", level = "1", deck, i, pts, cur, done, typed, ctx, nodes = [];
+    const key = () => `morse-${mode}-${alpha}-${level}`;
+    function stop() { nodes.forEach(n => { try { n.stop(); } catch {} }); nodes = []; }
+    function sound(code) {
+      stop();
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      ctx ||= new A(); if (ctx.state === "suspended") ctx.resume();
+      const u = .11; let t = ctx.currentTime + .08;
+      for (const c of code) {
+        const d = c === "." ? u : 3 * u, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 620;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .006); g.gain.setValueAtTime(.3, t + d - .006); g.gain.linearRampToValueAtTime(0, t + d);
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d + .01); nodes.push(o); t += d + u;
+      }
+    }
+    const pool = () => Object.keys(T[alpha]).filter(c => T[alpha][c].length <= MAXLEN[level]);
+    const top = () => { $("#q").innerHTML = `Вопрос <b>${Math.min(i + 1, N)}</b> из ${N}`; $("#pts").innerHTML = `Верно: <b>${pts}</b>`; $("#best").innerHTML = `Рекорд: <b>${store.get(key(), 0)}</b>`; };
+    function start() {
+      const P = pool(); deck = []; while (deck.length < N) { const s = shuffle(P); if (deck.length && s[0] === deck.at(-1)) s.push(s.shift()); deck.push(...s); }
+      deck = deck.slice(0, N); i = 0; pts = 0; $("#play").hidden = false; $("#end").hidden = true; ask(false);
+    }
+    function ask(auto = true) {
+      cur = deck[i]; done = false; typed = ""; stop(); $("#v").textContent = ""; $("#next").hidden = true; top();
+      const code = T[alpha][cur], isKey = mode === "key"; $("#opts").hidden = isKey; $("#keyer").hidden = !isKey;
+      $("#sig").innerHTML = mode === "ear" ? `<button class="keycap" type="button" id="playb">▶ Слушать</button>` : mode === "eye" ? `<span class="code">${view(code)}</span>` : cur;
+      if (isKey) { showTyped(); $("#keyer").querySelectorAll("button").forEach(b => b.disabled = false); }
+      else {
+        // wrong answers of a similar length are harder to tell apart
+        const o = shuffle(pool().filter(c => c !== cur)).sort((a, b) => Math.abs(T[alpha][a].length - code.length) - Math.abs(T[alpha][b].length - code.length)).slice(0, 3);
+        $("#opts").innerHTML = shuffle([cur, ...o]).map(c => `<button class="opt" type="button" style="font-size:24px">${c}</button>`).join("");
+      }
+      if (mode === "ear" && auto) sound(code);
+    }
+    const showTyped = () => { $("#typed").textContent = typed ? view(typed) : "…"; };
+    function finish(ok) {
+      done = true; if (ok) pts++; top(); const code = T[alpha][cur];
+      $("#v").innerHTML = `<b>${ok ? "Верно." : "Нет."}</b> ${cur} передаётся так: <b class="mono">${view(code)}</b>`;
+      if (mode === "key") { $("#keyer").querySelectorAll("button").forEach(b => b.disabled = true); sound(code); }
+      $("#next").hidden = false; $("#next").textContent = i + 1 < N ? "Дальше" : "Результат"; $("#next").focus({ preventScroll: true });
+    }
+    function answer(b) {
+      if (done || !b) return; const ok = b.textContent === cur;
+      $("#opts").querySelectorAll(".opt").forEach(o => { o.disabled = true; if (o.textContent === cur) o.classList.add("ok"); }); if (!ok) b.classList.add("bad"); finish(ok);
+    }
+    const press = k => { if (!done && typed.length < 6) { typed += k; showTyped(); sound(k); } };
+    const back = () => { if (!done) { typed = typed.slice(0, -1); showTyped(); } };
+    const check = () => { if (!done && typed) finish(typed === T[alpha][cur]); };
+    $("#sig").addEventListener("click", e => { if (e.target.closest("#playb")) sound(T[alpha][cur]); });
+    $("#opts").addEventListener("click", e => answer(e.target.closest(".opt")));
+    $("#keyer").addEventListener("click", e => { const k = e.target.closest("[data-k]"); if (k) press(k.dataset.k); });
+    $("#back").addEventListener("click", back); $("#check").addEventListener("click", check);
+    document.addEventListener("keydown", e => {
+      if ($("#play").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (mode === "key") { if (e.key === "." || e.key === "-") press(e.key); else if (e.key === "Backspace") back(); else if (e.key === "Enter" && e.target === document.body) check(); }
+      else if (/^[1-4]$/.test(e.key)) answer($("#opts").children[e.key - 1]);
+    });
+    $("#next").addEventListener("click", () => {
+      if (++i < N) return ask();
+      stop(); const b = store.get(key(), 0); if (pts > b) store.set(key(), pts); top();
+      $("#play").hidden = true; $("#end").hidden = false; $("#score").textContent = `${pts} из ${N}`;
+      $("#end-text").textContent = pts === N ? "Без ошибок! Попробуйте уровень сложнее." : pts > b ? "Новый рекорд!" : "Потренируйтесь ещё, буквы быстро запоминаются.";
+    });
+    $("#again").addEventListener("click", start);
+    Site.seg($("#mode"), v => { mode = v; start(); }); Site.seg($("#alpha"), v => { alpha = v; start(); }); Site.seg($("#level"), v => { level = v; start(); });
+    start();
+  }
+  </script>
+</body>
+</html>
