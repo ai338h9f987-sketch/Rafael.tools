@@ -19,6 +19,12 @@
     .lookup b { color: var(--amber); }
     .codes-cell { display: flex; flex-wrap: wrap; gap: 6px; }
     .codes-cell .tag { font-family: var(--mono); font-size: 13px; }
+    .region-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .region-row label { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+    .region-row select { flex: 1; min-width: 0; }
+    button.tag { cursor: pointer; font: inherit; font-family: var(--mono); font-size: 13px; }
+    button.tag:hover, button.tag:focus-visible { color: var(--white); border-color: rgba(255,107,74,.6); background: rgba(255,107,74,.12); outline: none; }
+    button.tag.on { color: var(--amber); border-color: rgba(255,179,71,.55); background: rgba(255,107,74,.14); }
     .tbl td:first-child { min-width: 220px; }
     .intl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
     .intl div { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); font-size: 14px; }
@@ -46,6 +52,7 @@
         </div>
       </div>
       <input class="inp plate-in" id="plate" value="А777МР 77" aria-label="Номер автомобиля" autocomplete="off" spellcheck="false">
+      <div class="region-row"><label for="region" id="region-label">Регион</label><select class="inp" id="region"></select></div>
       <svg class="plate-svg" id="svg" viewBox="0 0 520 112" aria-label="Номерной знак"></svg>
       <div class="lookup" id="lookup" aria-live="polite"></div>
     </div>
@@ -119,7 +126,43 @@
       lookup(reg ? `Код <b>${esc(m[1])}</b>: ${esc(reg[0])}` : `Код <b>${esc(m[1])}</b> не относится к региональным сериям.`);
     }
     const lookup = html => { $("#lookup").innerHTML = html; };
-    const drawPlate = () => (fmt === "ru" ? drawRu : drawUa)($("#plate").value);
+    const drawPlate = () => { (fmt === "ru" ? drawRu : drawUa)($("#plate").value); syncRegion(); };
+
+    // ---------- choosing a region: the list under the number, or a code in the table ----------
+    const ruCodes = RU_ALL.flatMap(([n, cs]) => cs.map(c => [String(c).padStart(2, "0"), n])).sort((a, b) => +a[0] - +b[0]);
+    function fillRegions() {
+      const sel = $("#region");
+      $("#region-label").textContent = fmt === "ru" ? "Регион" : "Область";
+      sel.innerHTML = `<option value="">${fmt === "ru" ? "Выберите регион…" : "Выберите область…"}</option>` + (fmt === "ru"
+        ? ruCodes.map(([c, n]) => `<option value="${c}">${c} — ${esc(n)}</option>`).join("")
+        : P.UA.flatMap(([n, a, b]) => [[a, n], [b, n]]).sort((x, y) => x[0].localeCompare(y[0])).map(([c, n]) => `<option value="${c}">${c} — ${esc(n)}</option>`).join(""));
+    }
+    // The region part of what is typed now: the code at the end (Russia) or the two letters at the start (Ukraine).
+    function currentCode() {
+      const v = $("#plate").value.toUpperCase();
+      if (fmt === "ru") { const m = v.replace(/\s+/g, "").match(/^[А-ЯЁA-Z]\d{3}[А-ЯЁA-Z]{2}(\d{2,3})$/); return m ? m[1] : ""; }
+      const m = v.replace(/[^0-9A-ZА-ЯІЁ]/g, "").replace(/[А-ЯІ]/g, ch => CYR2LAT[ch] || ch).match(/^([A-Z]{2})\d{4}[A-Z]{2}$/);
+      return m ? m[1] : "";
+    }
+    function syncRegion() {
+      const c = currentCode(), sel = $("#region");
+      sel.value = [...sel.options].some(o => o.value === c) ? c : "";
+      document.querySelectorAll("button.tag[data-code]").forEach(b => b.classList.toggle("on", b.dataset.code === c && b.dataset.fmt === fmt));
+    }
+    // Puts a region into the number, keeping the rest of what was typed.
+    function setRegion(code, f = fmt) {
+      if (f !== fmt) { fmt = f; press("[data-fmt]", "fmt", fmt); fillRegions(); $("#plate").value = fmt === "ru" ? "А777МР 77" : "AA 1234 BC"; }
+      const inp = $("#plate"), v = inp.value.trim();
+      if (fmt === "ru") {
+        const m = v.toUpperCase().replace(/\s+/g, "").match(/^([А-ЯЁA-Z]\d{3}[А-ЯЁA-Z]{2})/);
+        inp.value = `${m ? m[1] : "А777МР"} ${code}`;
+      } else {
+        const m = v.toUpperCase().replace(/[^0-9A-ZА-ЯІЁ]/g, "").match(/^[A-ZА-ЯІЁ]{0,2}(\d{4}[A-ZА-ЯІЁ]{2})$/);
+        inp.value = `${code} ${m ? m[1].slice(0, 4) + " " + m[1].slice(4) : "1234 BC"}`;
+      }
+      drawPlate();
+    }
+    const codeBtn = (code, f = "ru") => `<button type="button" class="tag" data-code="${code}" data-fmt="${f}" title="Поставить на номер">${code}</button>`;
 
     // ---------- reference tables ----------
     function renderTable() {
@@ -130,16 +173,16 @@
         const rows = P.RU.filter(([n, c]) => hit(n, c));
         const disp = P.RU_DISPUTED.filter(([n, c]) => hit(n, c));
         html = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Регион</th><th>Коды</th></tr></thead><tbody>
-          ${rows.map(([n, c]) => `<tr><td>${esc(n)}</td><td><div class="codes-cell">${c.map(x => `<span class="tag">${String(x).padStart(2, "0")}</span>`).join("")}</div></td></tr>`).join("")}
+          ${rows.map(([n, c]) => `<tr><td>${esc(n)}</td><td><div class="codes-cell">${c.map(x => codeBtn(String(x).padStart(2, "0"))).join("")}</div></td></tr>`).join("")}
           ${disp.length ? `<tr><td colspan="2" class="small muted" style="padding-top:16px">Коды, которые Россия выдаёт на занятых ею территориях Украины. Международно эти территории признаются украинскими.</td></tr>` : ""}
-          ${disp.map(([n, c]) => `<tr><td>${esc(n)}</td><td><div class="codes-cell">${c.map(x => `<span class="tag">${x}</span>`).join("")}</div></td></tr>`).join("")}
+          ${disp.map(([n, c]) => `<tr><td>${esc(n)}</td><td><div class="codes-cell">${c.map(x => codeBtn(String(x))).join("")}</div></td></tr>`).join("")}
           </tbody></table></div>
           <p class="note">Раньше использовались и другие коды: ${P.RU_OLD.map(([n, c]) => `${c} — ${esc(n)}`).join("; ")}. Номера, выданные до объединения регионов, остаются действительными.</p>`;
         if (!rows.length && !disp.length) html = `<p class="muted">Ничего не найдено.</p>`;
       } else if (tab === "ua") {
         const rows = P.UA.filter(([n, a, b]) => hit(n, [a, b]));
         html = rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Область</th><th>Серия 2004 г.</th><th>Серия 2013 г.</th></tr></thead><tbody>
-          ${rows.map(([n, a, b]) => `<tr><td>${esc(n)}</td><td><span class="tag">${a}</span></td><td><span class="tag">${b}</span></td></tr>`).join("")}
+          ${rows.map(([n, a, b]) => `<tr><td>${esc(n)}</td><td>${codeBtn(a, "ua")}</td><td>${codeBtn(b, "ua")}</td></tr>`).join("")}
           </tbody></table></div><p class="note">Две буквы в начале украинского номера обозначают область. Когда номера первой серии заканчивались, область получала вторую.</p>` : `<p class="muted">Ничего не найдено.</p>`;
       } else {
         const rows = P.INTL.filter(([c, n]) => hit(n, [c]));
@@ -147,18 +190,26 @@
           <p class="note">Международный код страны ставят на номер (например, на синей полосе ЕС) или наклеивают в овале на кузов, когда машина выезжает за границу.</p>` : `<p class="muted">Ничего не найдено.</p>`;
       }
       $("#table").innerHTML = html;
+      syncRegion();
     }
 
     const press = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === val));
     document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => {
       fmt = b.dataset.fmt; press("[data-fmt]", "fmt", fmt);
       $("#plate").value = fmt === "ru" ? "А777МР 77" : "AA 1234 BC";
-      drawPlate();
+      fillRegions(); drawPlate();
     }));
     document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; press("[data-tab]", "tab", tab); renderTable(); }));
     $("#plate").addEventListener("input", drawPlate);
+    $("#region").addEventListener("change", e => { if (e.target.value) setRegion(e.target.value); });
+    $("#table").addEventListener("click", e => {
+      const b = e.target.closest("button.tag[data-code]");
+      if (!b) return;
+      setRegion(b.dataset.code, b.dataset.fmt);
+      $("#plate").scrollIntoView({ block: "center", behavior: "smooth" });
+    });
     $("#q").addEventListener("input", e => { q = e.target.value; renderTable(); });
-    drawPlate(); renderTable();
+    renderTable(); fillRegions(); drawPlate();
     document.fonts && document.fonts.ready.then(drawPlate);
   }
   </script>
